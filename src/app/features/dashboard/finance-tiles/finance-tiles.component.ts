@@ -9,7 +9,9 @@ import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.componen
 import { StatCardComponent, StatTone } from '../../../shared/ui/stat-card/stat-card.component';
 import { valueOf } from '../../../shared/utils/resource-value';
 import { anyMonthFinished } from '../../../shared/utils/months';
-import { formatCurrency } from '../../../shared/utils/format';
+import { GicLadderReport } from '../../../core/models/outputs/gic-output-dto';
+import { GicStatus } from '../../../core/models/enums/gic';
+import { formatCurrency, formatDay } from '../../../shared/utils/format';
 import { changeText, compared } from '../../../shared/utils/insights';
 import { moneyPath } from '../../money/money-paths';
 import {
@@ -29,32 +31,13 @@ interface Hint {
 
 /**
  * The four headline numbers of Money: spent this month, left over, net worth and budgets over their limit, on the
- * Dashboard. The page loads the reports and passes them in, so it asks once for what its other cards also use.
+ * Dashboard. A fifth, the GICs, shows only when a GIC is held today. The page loads the reports and passes them in, so it asks once for what its other cards also use.
  * Today shows the same tiles from the Today API of Hestia.Api (T10); the server has a copy of these rules.
  */
 @Component({
   selector: 'app-finance-tiles',
   imports: [RouterLink, SkeletonComponent, StatCardComponent],
   templateUrl: './finance-tiles.component.html',
-  styles: `
-    // A headline number that opens its page: the whole tile is the link.
-    .stat-link {
-      display: block;
-      height: 100%;
-      color: inherit;
-      text-decoration: none;
-      border-radius: var(--bs-card-border-radius);
-
-      &:hover ::ng-deep .card {
-        border-color: var(--bs-primary-border-subtle);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--bs-primary);
-        outline-offset: 2px;
-      }
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceTilesComponent {
@@ -63,11 +46,14 @@ export class FinanceTilesComponent {
   readonly cashFlow = input.required<Resource<CashFlowReportOutputDto | undefined>>();
   readonly netWorth = input.required<Resource<NetWorthReportDto | undefined>>();
   readonly budgets = input.required<Resource<PaginatedResult<BudgetOutputDto> | undefined>>();
+  /** The GICs that are not paid out. Optional: without it, or without a GIC, their tile does not show. */
+  readonly gicLadder = input<Resource<GicLadderReport | undefined>>();
   /** The day the figures are for; the page reads it again when its data reloads. */
   readonly today = input.required<Date>();
 
   protected readonly netWorthLink = moneyPath('net-worth');
   protected readonly budgetsLink = moneyPath('budgets');
+  protected readonly investmentsLink = moneyPath('investments');
 
   readonly spent = computed(() => {
     const month = valueOf(this.monthReport());
@@ -153,6 +139,24 @@ export class FinanceTilesComponent {
     if (!items) return null;
     const over = budgetsOverLimit(items);
     return { total: items.length, over };
+  });
+
+  /**
+   * What the GICs held today are worth, and the next one that matures. Null without one, and when the ladder did not
+   * load: most people have no GIC, so a tile that says "could not load" would be noise. The same rule as Today.
+   */
+  readonly gics = computed(() => {
+    const resource = this.gicLadder();
+    const ladder = resource ? valueOf(resource) : undefined;
+    // The GICs that are held today, as the net worth counts them: not one that is not bought yet.
+    const held = (ladder?.rungs ?? []).filter((rung) => rung.status === GicStatus.Active);
+    if (held.length === 0) return null;
+    // The rungs are by maturity date.
+    const next = held[0];
+    return {
+      value: held.reduce((sum, rung) => sum + rung.value, 0),
+      hint: `Next: ${next.issuer} on ${formatDay(next.maturityDate)}`,
+    };
   });
 
   format(amount: number): string {

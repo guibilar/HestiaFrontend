@@ -158,4 +158,48 @@ describe('NetWorthComponent', () => {
     expect(root().textContent).toContain('No balances entered yet.');
     expect(root().querySelector('a[href="/money/accounts"]')).not.toBeNull();
   });
+
+  it('shows the GICs: added to a savings balance, a part of an investment balance, or alone', async () => {
+    const [chequing, savings, visa, broker] = report.accounts;
+    await load({
+      ...report,
+      gics: 16452.38,
+      accounts: [
+        chequing,
+        {
+          ...savings,
+          balance: 12393.15,
+          balanceDate: '2026-09-30T00:00:00Z',
+          gics: 10393.15,
+          gicsInBalance: false,
+        },
+        visa,
+        { ...broker, gics: 5058.08, gicsInBalance: true },
+        {
+          ...broker,
+          id: 'a5',
+          name: 'Ladder',
+          plan: RegisteredPlan.None,
+          balance: 1001.15,
+          balanceDate: null,
+          gics: 1001.15,
+          gicsInBalance: false,
+        },
+      ],
+    });
+
+    const cards = Array.from(root().querySelectorAll('app-stat-card')).map((c) =>
+      (c as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
+    );
+    expect(cards[3]).toBe('In GICs $16,452.38 A part of the assets');
+    expect(root().querySelector('a.stat-link')!.getAttribute('href')).toBe('/money/investments');
+    const rows = Array.from(root().querySelectorAll('[aria-label="Accounts"] li')).map((li) =>
+      (li as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows[1]).toBe('Savings Savings With $10,393.15 in GICs $12,393.15 As of Sep 30, 2026');
+    expect(rows[3]).toBe(
+      'Wealthsimple Investment · TFSA Of which $5,058.08 in GICs $5,500.00 As of Sep 30, 2026',
+    );
+    expect(rows[4]).toBe('Ladder Investment $1,001.15 Its GICs today');
+  });
 });

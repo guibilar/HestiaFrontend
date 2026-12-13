@@ -6,12 +6,19 @@ export interface NetWorthAccountDto {
   name: string;
   type: AccountType;
   plan: RegisteredPlan;
-  /** Today's balance (for a card, what it owes); null until a balance is entered. */
+  /**
+   * Today's value (for a card, what it owes), with the GICs held in the account; null until a balance is entered
+   * or a GIC is held.
+   */
   balance: number | null;
   /** The day of the latest balance entered. */
   balanceDate: string | null;
   /** Transactions since balanceDate moved it (an investment's market value since isn't in it). */
   movedSince: boolean;
+  /** The value today of the GICs held in the account; null when it holds none today. An older server sends none. */
+  gics?: number | null;
+  /** True when the entered balance has the GICs in it already (an investment account with a balance). */
+  gicsInBalance?: boolean;
   isLiability: boolean;
 }
 
@@ -33,6 +40,8 @@ export interface NetWorthReportDto {
   /** What the cards owe, positive. */
   liabilities: number;
   netWorth: number;
+  /** The value of the GICs held today: a part of the assets, not an addition. An older server sends none. */
+  gics?: number;
   accounts: NetWorthAccountDto[];
   /** Oldest first; months nothing is known for are left out. */
   months: NetWorthMonthDto[];

@@ -101,4 +101,11 @@
       </div>
     }
   </div>
+  @if (gics(); as gics) {
+    <div class="col">
+      <a [routerLink]="investmentsLink" class="stat-link">
+        <app-stat-card label="GICs" icon="bank" [value]="format(gics.value)" [hint]="gics.hint" />
+      </a>
+    </div>
+  }
 </div>

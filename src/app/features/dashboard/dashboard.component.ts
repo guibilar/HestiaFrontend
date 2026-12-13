@@ -31,6 +31,7 @@ import { CashFlowComponent } from './cash-flow/cash-flow.component';
 import { MonthForecastComponent } from './month-forecast/month-forecast.component';
 import { investments } from './investments';
 import { AccountRepository } from '../../core/api/account-repository';
+import { GicRepository } from '../../core/api/gic-repository';
 import { DataChangesService } from '../../core/data/data-changes.service';
 import { PLAN_LABELS } from '../../shared/utils/account-labels';
 import { keptValueOf, valueOf } from '../../shared/utils/resource-value';
@@ -82,6 +83,7 @@ export class DashboardComponent {
   private readonly budgetRepository = inject(BudgetRepository);
   private readonly transactionRepository = inject(TransactionRepository);
   private readonly accountRepository = inject(AccountRepository);
+  private readonly gicRepository = inject(GicRepository);
   private readonly alertRepository = inject(AlertRepository);
   /** A statement imported from the sidebar reloads everything below. */
   private readonly dataChanges = inject(DataChangesService);
@@ -121,6 +123,11 @@ export class DashboardComponent {
   readonly netWorth = rxResource({
     params: () => this.dataChanges.version(),
     stream: () => this.reportsRepository.getNetWorth(),
+  });
+  /** The GICs that are not paid out: their tile shows only when there is one. */
+  readonly gicLadder = rxResource({
+    params: () => this.dataChanges.version(),
+    stream: () => this.gicRepository.getLadder(),
   });
   readonly accounts = rxResource({
     params: () => this.dataChanges.version(),

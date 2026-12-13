@@ -11,6 +11,9 @@ import { CashFlowReportOutputDto } from '../../core/models/outputs/cash-flow-rep
 import { categoryRefs } from '../../testing/test-categories';
 import { SpendingForecastDto } from '../../core/models/outputs/insights-output-dto';
 import { NetWorthReportDto } from '../../core/models/outputs/net-worth-output-dto';
+import { GicLadderReport } from '../../core/models/outputs/gic-output-dto';
+import { gic } from '../investments/gic.fixture';
+import { GicStatus } from '../../core/models/enums/gic';
 import { AccountOutputDto } from '../../core/models/outputs/account-output-dto';
 import { AlertDto, AlertListDto } from '../../core/models/outputs/alert-output-dto';
 import { DataChangesService } from '../../core/data/data-changes.service';
@@ -36,6 +39,9 @@ const EMPTY_NET_WORTH: NetWorthReportDto = {
   accounts: [],
   months: [],
 };
+
+/** No GIC: the dashboard shows no GICs tile. */
+const EMPTY_LADDER = { count: 0, totalValue: 0, nextMaturity: null, rungs: [], years: [] };
 
 const TEST_NET_WORTH: NetWorthReportDto = {
   assets: 16000,
@@ -147,6 +153,7 @@ describe('DashboardComponent', () => {
     http.match('/api/Reports/forecast').forEach((r) => r.flush(EMPTY_FORECAST));
     http.match((r) => r.url === '/api/alerts').forEach((r) => r.flush(NO_ALERTS));
     http.match('/api/Reports/net-worth').forEach((r) => r.flush(EMPTY_NET_WORTH));
+    http.match('/api/Reports/gic-ladder').forEach((r) => r.flush(EMPTY_LADDER));
     http.match('/api/Accounts').forEach((r) => r.flush([]));
     http.verify();
     vi.useRealTimers();
@@ -159,6 +166,7 @@ describe('DashboardComponent', () => {
     alertList: AlertListDto = NO_ALERTS,
     extra: {
       netWorth?: NetWorthReportDto;
+      gicLadder?: Partial<GicLadderReport>;
       accounts?: AccountOutputDto[];
       year?: CategorizedReportOutputDto;
     } = {},
@@ -184,6 +192,7 @@ describe('DashboardComponent', () => {
     http.expectOne('/api/Transaction/Filter').flush(emptyPage);
     http.expectOne('/api/Reports/forecast').flush(forecast);
     http.expectOne('/api/Reports/net-worth').flush(extra.netWorth ?? EMPTY_NET_WORTH);
+    http.expectOne('/api/Reports/gic-ladder').flush({ ...EMPTY_LADDER, ...extra.gicLadder });
     http.expectOne('/api/Accounts').flush(extra.accounts ?? []);
     // The first load uses the alerts that the server keeps.
     http.expectOne('/api/alerts?order=module').flush(alertList);
@@ -357,6 +366,8 @@ describe('DashboardComponent', () => {
     http.expectOne('/api/Transaction/Filter').flush(emptyPage);
     http.expectOne('/api/Reports/forecast').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/Reports/net-worth').flush(null, { status: 500, statusText: 'Error' });
+    // The GIC ladder fails too: its tile does not show, and says nothing.
+    http.expectOne('/api/Reports/gic-ladder').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/Accounts').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/alerts?order=module').flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
@@ -434,6 +445,41 @@ describe('DashboardComponent', () => {
     expect(root.querySelector('a.stat-link')!.getAttribute('href')).toBe('/money/net-worth');
   });
 
+  it('shows the GICs tile only when there is a GIC, with the next one that matures', async () => {
+    const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
+      gicLadder: {
+        count: 3,
+        // With the 4,000 of the one that is not bought yet: the tile leaves it out, as the net worth does.
+        totalValue: 19393.15,
+        nextMaturity: gic({ issuer: 'Short', status: GicStatus.Upcoming }),
+        rungs: [
+          gic({ id: 'g0', issuer: 'Short', value: 0, status: GicStatus.Upcoming }),
+          gic({ id: 'g1', issuer: 'EQ Bank', maturityDate: '2027-07-01', value: 10393.15 }),
+          gic({ id: 'g2', value: 5000 }),
+          gic({ id: 'g3', value: 4000, status: GicStatus.Upcoming }),
+        ],
+      },
+    });
+
+    const tiles = Array.from(root.querySelectorAll<HTMLElement>('app-stat-card')).map((tile) =>
+      tile.innerText.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tiles).toHaveLength(5);
+    expect(tiles[4]).toBe('GICs $15,393.15 Next: EQ Bank on Jul 1, 2027');
+    const links = Array.from(root.querySelectorAll('a.stat-link')).map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContain('/money/investments');
+  });
+
+  it('shows no GICs tile without a GIC that is held today', async () => {
+    const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
+      gicLadder: { count: 1, rungs: [gic({ status: GicStatus.Upcoming })] },
+    });
+
+    expect(root.querySelectorAll('app-stat-card')).toHaveLength(4);
+  });
+
   it('lists investments with their balance and this year’s room', async () => {
     const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
       accounts: [
@@ -482,6 +528,7 @@ describe('DashboardComponent', () => {
       '/api/Transaction/Filter': emptyPage,
       '/api/Reports/forecast': EMPTY_FORECAST,
       '/api/Reports/net-worth': EMPTY_NET_WORTH,
+      '/api/Reports/gic-ladder': EMPTY_LADDER,
       '/api/Accounts': [],
     };
     for (const [url, body] of Object.entries(empty)) http.expectOne(url).flush(body);
