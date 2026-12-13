@@ -6,7 +6,13 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { GicInterest, GicStatus } from '../../core/models/enums/gic';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
-import { GicEvent, GicLadderReport, GicOutputDto } from '../../core/models/outputs/gic-output-dto';
+import {
+  GicEvent,
+  GicInsuranceReport,
+  GicLadderReport,
+  GicOutputDto,
+  GicTaxReport,
+} from '../../core/models/outputs/gic-output-dto';
 import { GicEventKind } from '../../core/models/enums/gic';
 import { TaskSummaryDto } from '../../core/models/outputs/task-output-dto';
 import { testTaskSummary } from '../../testing/test-tasks';
@@ -82,6 +88,16 @@ const empty: GicLadderReport = {
 };
 
 const EVENTS = '/api/Reports/gic-events';
+const INSURANCE = '/api/Reports/gic-insurance';
+const noInsurance: GicInsuranceReport = { limit: 100000, groups: [] };
+/** The tax card: one request each time it loads. */
+const isTax = (request: HttpRequest<unknown>) => request.url === '/api/Reports/gic-tax';
+const noTax = (year: number): GicTaxReport => ({
+  year,
+  taxableInterest: 0,
+  shelteredInterest: 0,
+  gics: [],
+});
 /** The open tasks about GICs. */
 const isTasks = (request: HttpRequest<unknown>) =>
   request.url === '/api/tasks/open-with-link' && request.params.get('kind') === 'Money.Gic';
@@ -99,6 +115,7 @@ describe('InvestmentsComponent', () => {
     gics: GicOutputDto[],
     events: GicEvent[] = [],
     tasks: TaskSummaryDto[] = [],
+    insurance: GicInsuranceReport = noInsurance,
   ): Promise<void> {
     TestBed.configureTestingModule({
       imports: [InvestmentsComponent],
@@ -119,11 +136,34 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Accounts').flush([]);
     http.expectOne(EVENTS).flush(events);
     http.expectOne(isTasks).flush(tasks);
-    await fixture.whenStable();
+    http.expectOne(INSURANCE).flush(insurance);
+    await stable();
   }
 
   beforeEach(() => (canWrite = true));
-  afterEach(() => http.verify());
+  /** Answers the tax card (it asks once the list is there), then waits for the page. */
+  async function stable(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      TestBed.tick();
+      flushTax();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    await fixture.whenStable();
+  }
+
+  /** Answers each request of the tax card that is open. */
+  function flushTax(): void {
+    for (const request of http.match(isTax).filter((r) => !r.cancelled)) {
+      request.flush(noTax(Number(request.request.params.get('year'))));
+    }
+  }
+
+  afterEach(() => {
+    TestBed.tick();
+    flushTax();
+    http.verify();
+  });
 
   it('shows the totals, the next maturity, and each GIC, the matured ones last', async () => {
     await load(ladder, [matured, upcoming, active]);
@@ -183,6 +223,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Accounts').flush([]);
     http.expectOne(EVENTS).flush([]);
     http.expectOne(isTasks).flush([]);
+    http.expectOne(INSURANCE).flush(noInsurance);
     const list = http.expectOne('/api/Gics');
     // Not whenStable: the list request is still open. A turn of the event loop lets the report arrive.
     await new Promise((resolve) => setTimeout(resolve));
@@ -193,7 +234,7 @@ describe('InvestmentsComponent', () => {
     expect(root().querySelector('app-skeleton')).not.toBeNull();
 
     list.flush([active]);
-    await fixture.whenStable();
+    await stable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
 
@@ -236,7 +277,8 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
     http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    http.expectOne(INSURANCE).flush(noInsurance);
+    await stable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
 
@@ -268,7 +310,8 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
     http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    http.expectOne(INSURANCE).flush(noInsurance);
+    await stable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
 
@@ -285,7 +328,8 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
     http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    http.expectOne(INSURANCE).flush(noInsurance);
+    await stable();
     expect(component.deleting()).toBeNull();
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Deleted the GIC of Oaken');
   });
@@ -309,7 +353,8 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Accounts').flush([]);
     http.expectOne(EVENTS).flush([]);
     http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    http.expectOne(INSURANCE).flush(noInsurance);
+    await stable();
 
     expect(root().textContent).toContain('Could not load your GICs.');
   });
@@ -357,7 +402,7 @@ describe('InvestmentsComponent', () => {
     const more = card.querySelector<HTMLButtonElement>('button')!;
     expect(text(more)).toBe('Show all 6');
     more.click();
-    await fixture.whenStable();
+    await stable();
     expect(rows()).toHaveLength(6);
     expect(rows()[5]).toBe('Oaken Matures · Mar 15, 2027 · EQ TFSA $12,050.10');
     expect(text(more)).toBe('Show fewer');
@@ -453,7 +498,7 @@ describe('InvestmentsComponent', () => {
     );
     // Only the tasks load again.
     http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    await stable();
   });
 
   it('renews a GIC and loads the page again', async () => {
@@ -498,11 +543,16 @@ describe('InvestmentsComponent', () => {
     });
     http.expectOne({ method: 'POST', url: '/api/Gics/g1/renew' }).flush(gic({ id: 'g10' }));
     expect(TestBed.inject(ToastService).toasts()[1].message).toBe('Renewed the GIC of EQ Bank');
-    http.expectOne('/api/Reports/gic-ladder').flush(ladder);
-    http.expectOne('/api/Gics').flush([active]);
-    http.expectOne(EVENTS).flush([]);
-    http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    TestBed.tick();
+    // Each renewal loads the page again.
+    const live = (url: string | ((r: HttpRequest<unknown>) => boolean)) =>
+      http.match(url).filter((r) => !r.cancelled);
+    live('/api/Reports/gic-ladder').forEach((r) => r.flush(ladder));
+    live('/api/Gics').forEach((r) => r.flush([active]));
+    live(EVENTS).forEach((r) => r.flush([]));
+    live(isTasks).forEach((r) => r.flush([]));
+    live(INSURANCE).forEach((r) => r.flush(noInsurance));
+    await stable();
   });
 
   it('closes the renewal when the GIC has one already', async () => {
@@ -536,7 +586,94 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
     http.expectOne(isTasks).flush([]);
-    await fixture.whenStable();
+    http.expectOne(INSURANCE).flush(noInsurance);
+    await stable();
+  });
+
+  it('warns about each issuer and plan above the CDIC limit', async () => {
+    await load(ladder, [active], [], [], {
+      limit: 100000,
+      groups: [
+        {
+          issuer: 'EQ Bank',
+          plan: RegisteredPlan.Tfsa,
+          count: 2,
+          value: 101000,
+          maturityValue: 104500.5,
+          overLimit: 4500.5,
+          gicIds: ['g1', 'g7'],
+        },
+        {
+          issuer: 'Oaken',
+          plan: RegisteredPlan.None,
+          count: 1,
+          value: 2000,
+          maturityValue: 2085,
+          overLimit: 0,
+          gicIds: ['g2'],
+        },
+      ],
+    });
+
+    expect([...root().querySelectorAll('[aria-label="Over the CDIC limit"] li')].map(text)).toEqual(
+      ['EQ Bank in a TFSA: $104,500.50 at maturity, $4,500.50 above the limit'],
+    );
+  });
+
+  it('shows no warning when every group is within the limit', async () => {
+    await load(ladder, [active]);
+    expect(root().querySelector('app-gic-insurance .alert')).toBeNull();
+  });
+
+  it('lists the interest of the year for the tax return, from the first to the last year', async () => {
+    await load(ladder, [upcoming, active]);
+    const select = root().querySelector<HTMLSelectElement>('app-gic-tax select')!;
+    const thisYear = new Date().getFullYear();
+    // From 2026 (the first start) to 2029 (the last maturity), newest first, with this year in it.
+    const years = [...select.options].map((option) => Number(option.value));
+    expect(years[0]).toBe(Math.max(2029, thisYear));
+    expect(years.at(-1)).toBe(Math.min(2026, thisYear));
+    expect(Number(select.value)).toBe(thisYear);
+
+    select.value = '2028';
+    select.dispatchEvent(new Event('change'));
+    TestBed.tick();
+    http
+      .expectOne((r) => isTax(r) && r.params.get('year') === '2028')
+      .flush({
+        year: 2028,
+        taxableInterest: 85,
+        shelteredInterest: 551.25,
+        gics: [
+          {
+            gicId: 'g2',
+            issuer: 'Oaken',
+            accountName: 'Brokerage',
+            plan: RegisteredPlan.None,
+            interest: GicInterest.Simple,
+            maturityDate: '2027-11-01',
+            amount: 85,
+            taxable: true,
+          },
+          {
+            gicId: 'g1',
+            issuer: 'EQ Bank',
+            accountName: 'EQ TFSA',
+            plan: RegisteredPlan.Tfsa,
+            interest: GicInterest.CompoundAnnually,
+            maturityDate: '2029-01-01',
+            amount: 551.25,
+            taxable: false,
+          },
+        ],
+      });
+    await stable();
+
+    expect(text(root().querySelector('[data-testid="taxable"]')!)).toBe('$85.00');
+    expect(text(root().querySelector('[data-testid="sheltered"]')!)).toBe('$551.25');
+    expect(
+      [...root().querySelectorAll('[aria-label="GIC interest of 2028"] li')].map(text),
+    ).toEqual(['Oaken · Brokerage $85.00', 'EQ Bank · EQ TFSA TFSA $551.25']);
   });
 });
 

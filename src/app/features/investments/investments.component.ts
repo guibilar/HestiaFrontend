@@ -31,7 +31,9 @@ import { conflictDetail, validationDetail } from '../../shared/utils/problem-det
 import { keptValueOf } from '../../shared/utils/resource-value';
 import { gicLadderChart, gicYearsChart } from './gic-charts';
 import { GicFormComponent } from './gic-form.component';
+import { GicInsuranceComponent } from './gic-insurance.component';
 import { GicPaymentsComponent } from './gic-payments.component';
+import { GicTaxComponent } from './gic-tax.component';
 import { LadderPlannerComponent } from './ladder-planner.component';
 
 /** From how many days before its maturity a GIC can be renewed. */
@@ -62,7 +64,9 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
     ConfirmDialogComponent,
     ErrorStateComponent,
     GicFormComponent,
+    GicInsuranceComponent,
     GicPaymentsComponent,
+    GicTaxComponent,
     IconComponent,
     LadderPlannerComponent,
     ModalComponent,
@@ -126,6 +130,9 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
           </div>
         </div>
       } @else {
+        @if (insurance(); as insurance) {
+          <app-gic-insurance [report]="insurance" />
+        }
         @if (report.count > 0) {
           <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
             <div class="col">
@@ -227,6 +234,10 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
               </div>
             </div>
           }
+        }
+
+        @if (taxYears(); as years) {
+          <app-gic-tax [firstYear]="years.first" [lastYear]="years.last" [version]="version()" />
         }
 
         @if (events(); as events) {
@@ -432,6 +443,21 @@ export class InvestmentsComponent {
   /** What the issuers pay in the next twelve months. When it does not load, its card does not show. */
   private readonly coming = rxResource({ stream: () => this.gicRepository.getComingEvents() });
   readonly events = keptValueOf(this.coming);
+  /** The GICs against the CDIC limit. When it does not load, no warning shows. */
+  private readonly insuranceResource = rxResource({
+    stream: () => this.gicRepository.getInsurance(),
+  });
+  readonly insurance = keptValueOf(this.insuranceResource);
+  /** The years from the first start to the last maturity: the years that can have interest. */
+  readonly taxYears = computed(() => {
+    const gics = this.loaded();
+    if (!gics || gics.length === 0) return undefined;
+    const year = (day: string) => Number(day.slice(0, 4));
+    return {
+      first: Math.min(...gics.map((gic) => year(gic.startDate))),
+      last: Math.max(...gics.map((gic) => year(gic.maturityDate))),
+    };
+  });
   /** The open tasks about GICs. When they do not load, the page shows no reminders and does not offer one. */
   private readonly tasks = rxResource({
     stream: () => this.taskRepository.listOpenWithLink(GIC_LINK),
@@ -496,11 +522,16 @@ export class InvestmentsComponent {
   protected readonly Plan = RegisteredPlan;
   protected readonly planLabels = PLAN_LABELS;
 
+  /** Counts the reloads, so the tax card loads again too. */
+  readonly version = signal(0);
+
   reload(): void {
+    this.version.update((v) => v + 1);
     this.ladder.reload();
     this.gics.reload();
     this.coming.reload();
     this.tasks.reload();
+    this.insuranceResource.reload();
   }
 
   /** The GIC that renews this one, when the list has it. */
