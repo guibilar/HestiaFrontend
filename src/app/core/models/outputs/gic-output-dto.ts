@@ -141,3 +141,36 @@ export interface GicInsuranceGroup {
   overLimit: number;
   gicIds: string[];
 }
+
+/** A return over a time, in percent a year. */
+export interface GicReturn {
+  /** The first day of the money. "2026-10-15". */
+  from: string;
+  /** The maturity date, or today for an active GIC. */
+  to: string;
+  /** The XIRR of the money in and out; null for less than a day. */
+  nominal: number | null;
+  /** The inflation a year over the same time; null without the CPI of a month of it. */
+  inflation: number | null;
+  /** The return a year after inflation; null like `inflation`. */
+  real: number | null;
+}
+
+export interface GicReturnLine extends GicReturn {
+  gicId: string;
+  issuer: string;
+  accountName: string;
+  status: GicStatus;
+  principal: number;
+}
+
+/** What the GICs that are bought earned a year, before and after inflation. */
+export interface GicReturnsReport {
+  asOf: string;
+  /** The last month with a CPI value ("2026-10-01"): later months use its value. */
+  inflationTo: string | null;
+  /** All GICs together; null without a GIC that is bought. */
+  total: GicReturn | null;
+  /** By maturity date. */
+  gics: GicReturnLine[];
+}

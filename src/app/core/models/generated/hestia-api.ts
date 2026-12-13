@@ -707,6 +707,64 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Inflation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The CPI by month, newest first, with the inflation of 12 months and the last read of the Bank of Canada. */
+    get: operations['GetInflation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Inflation/refresh': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reads the CPI from the Bank of Canada now (the host also reads it each day).
+     * @description When the read fails, `lastError` says why and the stored months stay.
+     */
+    post: operations['RefreshInflation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Inflation/{month}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Enters the CPI of a month that the Bank of Canada has not published.
+     * @description `month` is a day of the month (2026-11-01). A month that the bank published cannot be changed (409). When the bank publishes the month, its value replaces the value entered.
+     */
+    put: operations['SetInflationMonth'];
+    post?: never;
+    /** Deletes the CPI of a month that was entered by hand (409 for a value of the bank). */
+    delete: operations['DeleteInflationMonth'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Reports/recurring': {
     parameters: {
       query?: never;
@@ -929,6 +987,26 @@ export interface paths {
     };
     /** The GICs that are not matured, by issuer and registered plan, against the CDIC limit of 100,000 dollars. */
     get: operations['GetGicInsurance'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/gic-returns': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What the GICs earned a year (XIRR), the inflation of the same time, and the real return, all together and for each GIC.
+     * @description The money in is the principal on the start date; the money out is each payment up to today and what an active GIC is worth today. The real return values each amount in the money of the last day, by the CPI of Canada (/api/Inflation). A month after the last CPI value uses that value.
+     */
+    get: operations['GetGicReturns'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3022,6 +3100,45 @@ export interface components {
       /** Format: double */
       annualYield?: number | string;
     };
+    GicReturn: {
+      /** Format: date */
+      from?: string;
+      /** Format: date */
+      to?: string;
+      /** Format: double */
+      nominal?: null | number | string;
+      /** Format: double */
+      inflation?: null | number | string;
+      /** Format: double */
+      real?: null | number | string;
+    };
+    GicReturnLine: {
+      /** Format: uuid */
+      gicId?: string;
+      issuer: string;
+      accountName: string;
+      status?: components['schemas']['GicStatus'];
+      /** Format: double */
+      principal?: number | string;
+      /** Format: date */
+      from?: string;
+      /** Format: date */
+      to?: string;
+      /** Format: double */
+      nominal?: null | number | string;
+      /** Format: double */
+      inflation?: null | number | string;
+      /** Format: double */
+      real?: null | number | string;
+    };
+    GicReturnsReport: {
+      /** Format: date */
+      asOf?: string;
+      /** Format: date */
+      inflationTo?: null | string;
+      total?: null | components['schemas']['GicReturn'];
+      gics?: components['schemas']['GicReturnLine'][];
+    };
     /** @enum {unknown} */
     GicStatus: 'Upcoming' | 'Active' | 'Matured';
     GicTaxLine: {
@@ -3136,6 +3253,18 @@ export interface components {
     InboxSource: 'Note' | 'Email';
     InboxTextRequest: {
       text: null | string;
+    };
+    InflationReport: {
+      source: string;
+      series: string;
+      /** Format: date */
+      lastMonth?: null | string;
+      /** Format: double */
+      annualRate?: null | number | string;
+      /** Format: date-time */
+      lastRefresh?: null | string;
+      lastError?: null | string;
+      months?: components['schemas']['PriceIndexMonth'][];
     };
     InteractionDto: {
       /** Format: uuid */
@@ -3675,6 +3804,19 @@ export interface components {
       to?: number | string;
       /** Format: date-time */
       since?: string;
+    };
+    PriceIndexInputDto: {
+      /** Format: double */
+      value: null | number | string;
+    };
+    PriceIndexMonth: {
+      /** Format: date */
+      month?: string;
+      /** Format: double */
+      value?: number | string;
+      manual?: boolean;
+      /** Format: double */
+      annualRate?: null | number | string;
     };
     /** @enum {unknown} */
     RecurringCadence: 'Weekly' | 'Biweekly' | 'Monthly' | 'Quarterly' | 'Yearly';
@@ -5603,6 +5745,92 @@ export interface operations {
       };
     };
   };
+  GetInflation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InflationReport'];
+        };
+      };
+    };
+  };
+  RefreshInflation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InflationReport'];
+        };
+      };
+    };
+  };
+  SetInflationMonth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PriceIndexInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PriceIndexMonth'];
+        };
+      };
+    };
+  };
+  DeleteInflationMonth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   GetRecurringReport: {
     parameters: {
       query?: never;
@@ -5875,6 +6103,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['GicInsuranceReport'];
+        };
+      };
+    };
+  };
+  GetGicReturns: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicReturnsReport'];
         };
       };
     };

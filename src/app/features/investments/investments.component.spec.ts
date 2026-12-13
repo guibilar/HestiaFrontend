@@ -11,6 +11,7 @@ import {
   GicInsuranceReport,
   GicLadderReport,
   GicOutputDto,
+  GicReturnsReport,
   GicTaxReport,
 } from '../../core/models/outputs/gic-output-dto';
 import { GicEventKind } from '../../core/models/enums/gic';
@@ -92,6 +93,14 @@ const INSURANCE = '/api/Reports/gic-insurance';
 const noInsurance: GicInsuranceReport = { limit: 100000, groups: [] };
 /** The tax card: one request each time it loads. */
 const isTax = (request: HttpRequest<unknown>) => request.url === '/api/Reports/gic-tax';
+/** The returns card: one request each time it loads. */
+const isReturns = (request: HttpRequest<unknown>) => request.url === '/api/Reports/gic-returns';
+const noReturns: GicReturnsReport = {
+  asOf: '2026-10-15',
+  inflationTo: null,
+  total: null,
+  gics: [],
+};
 const noTax = (year: number): GicTaxReport => ({
   year,
   taxableInterest: 0,
@@ -152,10 +161,13 @@ describe('InvestmentsComponent', () => {
     await fixture.whenStable();
   }
 
-  /** Answers each request of the tax card that is open. */
+  /** Answers each request of the tax card and of the returns card that is open. */
   function flushTax(): void {
     for (const request of http.match(isTax).filter((r) => !r.cancelled)) {
       request.flush(noTax(Number(request.request.params.get('year'))));
+    }
+    for (const request of http.match(isReturns).filter((r) => !r.cancelled)) {
+      request.flush(noReturns);
     }
   }
 
@@ -245,12 +257,12 @@ describe('InvestmentsComponent', () => {
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
 
-  it('gives a read-only user the ladder planner, and no add, edit, or delete', async () => {
+  it('gives a read-only user the ladder planner and the inflation data, and no add, edit, or delete', async () => {
     canWrite = false;
     await load(ladder, [upcoming, active]);
 
     const buttons = Array.from(root().querySelectorAll('button')).map(text);
-    expect(buttons).toEqual(['Plan a ladder']);
+    expect(buttons).toEqual(['Plan a ladder', 'Inflation data']);
   });
 
   it('adds a GIC and loads the page again', async () => {
