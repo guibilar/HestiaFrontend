@@ -59,7 +59,7 @@ The models are in `core/models/outputs/today-output-dto.ts`, written by hand fro
 
 The Money sub-menu keeps the groups of the old sidebar:
 
-- **Overview:** the Dashboard (`/money`), Net worth and Review.
+- **Overview:** the Dashboard (`/money`), Net worth, Investments and Review.
 - **Spending:** Transactions, Budgets and Subscriptions.
 - **Setup:** Accounts, Categories, Tags and Rules.
 
@@ -160,6 +160,11 @@ listed apart.
 
 **Net worth.** What the accounts and investments hold, less what the cards owe, over the last twelve months, and each
 account's latest balance (entered by hand, or from a Wealthsimple statement).
+
+**Investments.** The GICs: what they are worth today and at maturity, the ladder (one bar per GIC from its start to its
+maturity), and what comes back in each year. "Plan a ladder" splits an amount across terms and shows the return of each
+rung; it saves nothing. The server calculates every value (see "Interest rules" in the backend's `docs/finance.md`). The
+GICs are not in Net worth yet.
 
 **Review.** A month or a year against the one before:
 

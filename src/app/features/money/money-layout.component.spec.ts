@@ -32,6 +32,7 @@ describe('MoneyLayoutComponent', () => {
         [
           ['Dashboard', '/money'],
           ['Net worth', '/money/net-worth'],
+          ['Investments', '/money/investments'],
           ['Review', '/money/review'],
         ],
       ],

@@ -1,0 +1,305 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { GicInterest } from '../../core/models/enums/gic';
+import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
+import { AccountOutputDto } from '../../core/models/outputs/account-output-dto';
+import { GicOutputDto } from '../../core/models/outputs/gic-output-dto';
+import { RegisteredPlan } from '../../core/models/enums/registered-plan';
+import { TEXT_LIMITS } from '../../core/models/text-limits';
+import { PLAN_LABELS } from '../../shared/utils/account-labels';
+import { cents } from '../../shared/utils/cents';
+import { isoDay } from '../../shared/utils/date-presets';
+import { GIC_INTERESTS, GIC_INTEREST_LABELS } from '../../shared/utils/gic-labels';
+
+const NOT_BLANK = Validators.pattern(/\S/);
+
+/** The longest term the API takes. */
+export const MAX_TERM_YEARS = 10;
+
+/** "2026-10-15" plus whole years, as a calendar day ("2028-02-29" plus one year is "2029-02-28"). */
+export function addYears(day: string, years: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const result = new Date(Date.UTC(year + years, month - 1, date));
+  // February 29 in a year without one: the last day of February.
+  if (result.getUTCMonth() !== month - 1) result.setUTCDate(0);
+  return result.toISOString().slice(0, 10);
+}
+
+/** The maturity is after the start, at most ten years later (the API refuses the others). */
+function termOfTheGic(group: AbstractControl): ValidationErrors | null {
+  const start = group.get('startDate')?.value as string;
+  const maturity = group.get('maturityDate')?.value as string;
+  if (!start || !maturity) return null;
+  if (maturity <= start) return { termOrder: true };
+  return maturity > addYears(start, MAX_TERM_YEARS) ? { termTooLong: true } : null;
+}
+
+/** At most three decimal places, as the API takes a rate. */
+function threeDecimals(control: AbstractControl<number | null>): ValidationErrors | null {
+  const value = control.value;
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  return Math.abs(Math.round(value * 1000) - value * 1000) < 1e-6 ? null : { decimals: true };
+}
+
+/** Adds a GIC, or edits one. The account is a savings or investment account: its plan is the plan of the GIC. */
+@Component({
+  selector: 'app-gic-form',
+  imports: [ReactiveFormsModule],
+  template: `
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="mb-3">
+        <label for="gic-issuer" class="form-label">Issuer *</label>
+        <input
+          type="text"
+          id="gic-issuer"
+          class="form-control"
+          formControlName="issuer"
+          placeholder="EQ Bank"
+          autocomplete="off"
+          [maxlength]="maxIssuer"
+          [class.is-invalid]="form.controls.issuer.invalid && form.controls.issuer.touched"
+        />
+        <div class="invalid-feedback">Say who issued it.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="gic-account" class="form-label">Held in *</label>
+        <select
+          id="gic-account"
+          class="form-select"
+          formControlName="accountId"
+          aria-describedby="gic-account-hint"
+          [class.is-invalid]="form.controls.accountId.invalid && form.controls.accountId.touched"
+        >
+          <option value="" disabled>Choose an account</option>
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id">{{ accountLabel(account) }}</option>
+          }
+        </select>
+        <div id="gic-account-hint" class="form-text">
+          @if (accounts().length === 0) {
+            Add a savings or investment account on Accounts first.
+          } @else {
+            A savings or investment account. A TFSA, RRSP or FHSA account makes it a registered GIC.
+          }
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-7">
+          <label for="gic-principal" class="form-label">Principal *</label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input
+              type="number"
+              id="gic-principal"
+              class="form-control"
+              formControlName="principal"
+              min="0.01"
+              step="0.01"
+              inputmode="decimal"
+              [class.is-invalid]="
+                form.controls.principal.invalid && form.controls.principal.touched
+              "
+            />
+          </div>
+        </div>
+        <div class="col-5">
+          <label for="gic-rate" class="form-label">Rate a year *</label>
+          <div class="input-group">
+            <input
+              type="number"
+              id="gic-rate"
+              class="form-control"
+              formControlName="rate"
+              min="0"
+              max="30"
+              step="0.01"
+              inputmode="decimal"
+              [class.is-invalid]="form.controls.rate.invalid && form.controls.rate.touched"
+            />
+            <span class="input-group-text">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-1">
+        <div class="col-6">
+          <label for="gic-start" class="form-label">Starts *</label>
+          <input
+            type="date"
+            id="gic-start"
+            class="form-control"
+            formControlName="startDate"
+            [class.is-invalid]="form.controls.startDate.invalid && form.controls.startDate.touched"
+          />
+        </div>
+        <div class="col-6">
+          <label for="gic-maturity" class="form-label">Matures *</label>
+          <input
+            type="date"
+            id="gic-maturity"
+            class="form-control"
+            formControlName="maturityDate"
+            [class.is-invalid]="termError() !== null && form.controls.maturityDate.touched"
+          />
+        </div>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
+        <span class="small text-body-secondary me-1">Term:</span>
+        @for (years of termChoices; track years) {
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="setTerm(years)">
+            {{ years }} {{ years === 1 ? 'year' : 'years' }}
+          </button>
+        }
+      </div>
+      @if (termError(); as message) {
+        <div class="text-danger small mb-3" role="alert">{{ message }}</div>
+      }
+
+      <div class="mb-3">
+        <label for="gic-interest" class="form-label">Interest *</label>
+        <select id="gic-interest" class="form-select" formControlName="interest">
+          @for (interest of interests; track interest) {
+            <option [ngValue]="interest">{{ interestLabels[interest] }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-check mb-3">
+        <input
+          type="checkbox"
+          id="gic-cashable"
+          class="form-check-input"
+          formControlName="cashable"
+        />
+        <label for="gic-cashable" class="form-check-label">It can be cashed before maturity</label>
+      </div>
+
+      <div class="mb-3">
+        <label for="gic-note" class="form-label">Note</label>
+        <textarea
+          id="gic-note"
+          class="form-control"
+          formControlName="note"
+          rows="2"
+          [maxlength]="maxNote"
+        ></textarea>
+      </div>
+
+      <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 border-top pt-3">
+        <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || saving()">
+          {{ saving() ? 'Saving…' : isEditing() ? 'Save' : 'Add GIC' }}
+        </button>
+      </div>
+    </form>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GicFormComponent implements OnInit {
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  readonly gic = input<GicOutputDto | null>(null);
+  /** The savings and investment accounts. */
+  readonly accounts = input.required<AccountOutputDto[]>();
+  readonly saving = input(false);
+  readonly submitGic = output<GicInputDto>();
+  readonly cancelled = output<void>();
+
+  readonly isEditing = computed(() => this.gic() !== null);
+  readonly interests = GIC_INTERESTS;
+  readonly interestLabels = GIC_INTEREST_LABELS;
+  readonly termChoices = [1, 2, 3, 4, 5];
+  readonly maxIssuer = TEXT_LIMITS.gicIssuer;
+  readonly maxNote = TEXT_LIMITS.gicNote;
+
+  readonly form = this.fb.group(
+    {
+      issuer: ['', [Validators.required, NOT_BLANK, Validators.maxLength(this.maxIssuer)]],
+      accountId: ['', Validators.required],
+      principal: this.fb.control<number | null>(null, [
+        Validators.required,
+        Validators.min(0.01),
+        Validators.max(100_000_000),
+        cents,
+      ]),
+      rate: this.fb.control<number | null>(null, [
+        Validators.required,
+        Validators.min(0),
+        Validators.max(30),
+        threeDecimals,
+      ]),
+      startDate: [isoDay(new Date()), Validators.required],
+      maturityDate: ['', Validators.required],
+      interest: [GicInterest.CompoundAnnually, Validators.required],
+      cashable: [false],
+      note: ['', Validators.maxLength(this.maxNote)],
+    },
+    { validators: termOfTheGic },
+  );
+
+  ngOnInit(): void {
+    const gic = this.gic();
+    if (gic) {
+      this.form.patchValue({ ...gic, note: gic.note ?? '' });
+    } else if (this.accounts().length === 1) {
+      this.form.controls.accountId.setValue(this.accounts()[0].id);
+    }
+  }
+
+  /** What is wrong with the two dates, or null. */
+  termError(): string | null {
+    if (this.form.hasError('termOrder')) return 'The maturity date must be after the start date.';
+    if (this.form.hasError('termTooLong'))
+      return `The term can be at most ${MAX_TERM_YEARS} years.`;
+    return null;
+  }
+
+  /** Sets the maturity a number of whole years after the start. */
+  setTerm(years: number): void {
+    const start = this.form.controls.startDate.value;
+    if (start) this.form.controls.maturityDate.setValue(addYears(start, years));
+  }
+
+  accountLabel(account: AccountOutputDto): string {
+    return account.plan && account.plan !== RegisteredPlan.None
+      ? `${account.name} · ${PLAN_LABELS[account.plan]}`
+      : account.name;
+  }
+
+  onSubmit(): void {
+    if (this.saving()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const value = this.form.getRawValue();
+    const note = value.note.trim();
+    this.submitGic.emit({
+      accountId: value.accountId,
+      issuer: value.issuer.trim(),
+      principal: value.principal!,
+      rate: value.rate!,
+      startDate: value.startDate,
+      maturityDate: value.maturityDate,
+      interest: value.interest,
+      cashable: value.cashable,
+      note: note === '' ? null : note,
+    });
+  }
+}

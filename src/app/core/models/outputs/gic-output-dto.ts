@@ -1,0 +1,83 @@
+import { GicInterest, GicStatus } from '../enums/gic';
+import { RegisteredPlan } from '../enums/registered-plan';
+
+/** A GIC with its amounts today. */
+export interface GicOutputDto {
+  id: string;
+  accountId: string;
+  accountName: string;
+  /** The registered plan of its account. */
+  plan: RegisteredPlan;
+  issuer: string;
+  principal: number;
+  /** The annual rate in percent. */
+  rate: number;
+  /** "2026-01-01". */
+  startDate: string;
+  maturityDate: string;
+  interest: GicInterest;
+  cashable: boolean;
+  note: string | null;
+  status: GicStatus;
+  termDays: number;
+  /** 0 when matured. */
+  daysToMaturity: number;
+  /** The principal and the interest that is earned and not paid out. */
+  value: number;
+  interestEarned: number;
+  interestPaidOut: number;
+  /** What the issuer pays at maturity. */
+  maturityValue: number;
+  /** All interest of the term. */
+  totalInterest: number;
+  /** The effective annual yield in percent. */
+  annualYield: number;
+}
+
+/** What matures in one calendar year. */
+export interface GicLadderYear {
+  year: number;
+  count: number;
+  principal: number;
+  maturityValue: number;
+}
+
+/** The GICs that are not matured, by maturity, with what matures in each year. */
+export interface GicLadderReport {
+  /** The day of the amounts: "2026-10-15". */
+  asOf: string;
+  count: number;
+  totalPrincipal: number;
+  totalValue: number;
+  totalMaturityValue: number;
+  totalInterest: number;
+  /** Weighted by principal; null without GICs. */
+  averageRate: number | null;
+  averageDaysToMaturity: number | null;
+  nextMaturity: GicOutputDto | null;
+  rungs: GicOutputDto[];
+  /** From the first maturity to the last; a year without one has zeros. */
+  years: GicLadderYear[];
+}
+
+export interface GicLadderPreviewRung {
+  years: number;
+  rate: number;
+  principal: number;
+  maturityDate: string;
+  maturityValue: number;
+  totalInterest: number;
+  annualYield: number;
+}
+
+/** A ladder that was calculated and not stored. */
+export interface GicLadderPreview {
+  startDate: string;
+  interest: GicInterest;
+  amount: number;
+  totalMaturityValue: number;
+  totalInterest: number;
+  averageRate: number;
+  rungs: GicLadderPreviewRung[];
+  years: GicLadderYear[];
+}

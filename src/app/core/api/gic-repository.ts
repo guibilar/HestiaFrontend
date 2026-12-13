@@ -1,0 +1,42 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { API_BASE_URL } from './api-config';
+import { GicInputDto, GicLadderPreviewInputDto } from '../models/inputs/gic-input-dto';
+import { GicLadderPreview, GicLadderReport, GicOutputDto } from '../models/outputs/gic-output-dto';
+
+/** GICs (Finance module): the certificates, the ladder they make, and a ladder to try before buying. */
+@Injectable({
+  providedIn: 'root',
+})
+export class GicRepository {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl: string = `${API_BASE_URL}/Gics`;
+
+  /** Every GIC, matured ones included, by maturity date, with its amounts today. */
+  getAll(): Observable<GicOutputDto[]> {
+    return this.http.get<GicOutputDto[]>(this.baseUrl);
+  }
+
+  create(gic: GicInputDto): Observable<GicOutputDto> {
+    return this.http.post<GicOutputDto>(this.baseUrl, gic);
+  }
+
+  update(id: string, gic: GicInputDto): Observable<GicOutputDto> {
+    return this.http.put<GicOutputDto>(`${this.baseUrl}/${id}`, gic);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  /** The GICs that are not matured, as a ladder. */
+  getLadder(): Observable<GicLadderReport> {
+    return this.http.get<GicLadderReport>(`${API_BASE_URL}/Reports/gic-ladder`);
+  }
+
+  /** Calculates a ladder; nothing is stored. A read-only user can call it. */
+  previewLadder(ladder: GicLadderPreviewInputDto): Observable<GicLadderPreview> {
+    return this.http.post<GicLadderPreview>(`${this.baseUrl}/ladder-preview`, ladder);
+  }
+}

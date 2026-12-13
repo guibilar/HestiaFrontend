@@ -1,0 +1,449 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
+import { AccountRepository } from '../../core/api/account-repository';
+import { GicRepository } from '../../core/api/gic-repository';
+import { AuthService } from '../../core/auth/auth.service';
+import { GicStatus } from '../../core/models/enums/gic';
+import { RegisteredPlan } from '../../core/models/enums/registered-plan';
+import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
+import { GicOutputDto } from '../../core/models/outputs/gic-output-dto';
+import { ThemeService } from '../../core/theme/theme.service';
+import { chartTheme } from '../../shared/charts/chart-theme';
+import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog.component';
+import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { ModalComponent } from '../../shared/ui/modal/modal.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
+import { StatCardComponent } from '../../shared/ui/stat-card/stat-card.component';
+import { ToastService } from '../../shared/ui/toast/toast.service';
+import { PLAN_LABELS, holdsSavings } from '../../shared/utils/account-labels';
+import { formatCurrency, formatDay } from '../../shared/utils/format';
+import { GIC_INTEREST_LABELS, formatRate, formatTimeLeft } from '../../shared/utils/gic-labels';
+import { conflictDetail, validationDetail } from '../../shared/utils/problem-detail';
+import { keptValueOf } from '../../shared/utils/resource-value';
+import { gicLadderChart, gicYearsChart } from './gic-charts';
+import { GicFormComponent } from './gic-form.component';
+import { LadderPlannerComponent } from './ladder-planner.component';
+
+Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
+
+/**
+ * The GICs: what they are worth today and at maturity, the ladder that they make (one bar per GIC, and what comes
+ * back in each year), and each GIC with its terms. A ladder can be tried before buying.
+ */
+@Component({
+  selector: 'app-investments',
+  imports: [
+    MoneyPipe,
+    RouterLink,
+    BaseChartDirective,
+    ConfirmDialogComponent,
+    ErrorStateComponent,
+    GicFormComponent,
+    IconComponent,
+    LadderPlannerComponent,
+    ModalComponent,
+    SkeletonComponent,
+    StatCardComponent,
+  ],
+  styleUrl: './investments.component.scss',
+  template: `
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h1 class="h3 mb-1">Investments</h1>
+        <p class="text-body-secondary mb-0">
+          Your GICs: what they are worth, and when each one comes back
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="planning.set(true)">
+          Plan a ladder
+        </button>
+        @if (canWrite()) {
+          <button
+            type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            (click)="editing.set(null)"
+          >
+            <app-icon name="plus" [size]="16" /> New GIC
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (ladder.error() || gics.error()) {
+      <div class="card">
+        <div class="card-body">
+          <app-error-state message="Could not load your GICs." (retry)="reload()" />
+        </div>
+      </div>
+    } @else if (report(); as report) {
+      @if ((all() ?? []).length === 0) {
+        <div class="card">
+          <div class="card-body text-center text-body-secondary py-5">
+            <p class="mb-1">No GICs yet.</p>
+            <p class="small mb-3">
+              Add each GIC with its rate and its dates. The page then shows its value on each day,
+              and the ladder that your GICs make. To compare rates first, plan a ladder.
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                (click)="planning.set(true)"
+              >
+                Plan a ladder
+              </button>
+              @if (canWrite()) {
+                <button type="button" class="btn btn-primary btn-sm" (click)="editing.set(null)">
+                  New GIC
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        @if (report.count > 0) {
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+            <div class="col">
+              <app-stat-card
+                label="Worth today"
+                icon="banknote"
+                [value]="format(report.totalValue)"
+                [hint]="format(report.totalPrincipal) + ' invested'"
+              />
+            </div>
+            <div class="col">
+              <app-stat-card
+                label="At maturity"
+                icon="trending-up"
+                [value]="format(report.totalMaturityValue)"
+                [hint]="format(report.totalInterest) + ' of interest'"
+                tone="good"
+              />
+            </div>
+            <div class="col">
+              <app-stat-card
+                label="Average rate"
+                icon="hash"
+                [value]="rate(report.averageRate ?? 0)"
+                [hint]="timeLeft(report.averageDaysToMaturity ?? 0) + ' to maturity on average'"
+              />
+            </div>
+            <div class="col">
+              @if (report.nextMaturity; as next) {
+                <app-stat-card
+                  label="Next maturity"
+                  icon="calendar"
+                  [value]="day(next.maturityDate)"
+                  [hint]="next.issuer + ' · ' + format(next.maturityValue)"
+                />
+              }
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h2 class="h6 mb-3">The ladder</h2>
+              <div style="position: relative; width: 100%" [style.height.rem]="ladderHeight()">
+                <canvas
+                  baseChart
+                  [data]="ladderChart().data"
+                  [options]="ladderChart().options"
+                  type="bar"
+                >
+                </canvas>
+              </div>
+            </div>
+          </div>
+
+          @if (report.years.length > 1) {
+            <div class="card mb-3">
+              <div class="card-body">
+                <h2 class="h6 mb-3">What comes back each year</h2>
+                <div style="position: relative; width: 100%; height: 13rem">
+                  <canvas
+                    baseChart
+                    [data]="yearsChart().data"
+                    [options]="yearsChart().options"
+                    type="bar"
+                  >
+                  </canvas>
+                </div>
+                @if (gapYears().length > 0) {
+                  <p class="small text-body-secondary mt-2 mb-0">
+                    Nothing matures in {{ gapYears().join(', ') }}.
+                  </p>
+                }
+                <!-- The chart's numbers, for screen readers (on a wrapper: see the net worth page). -->
+                <div class="visually-hidden">
+                  <table>
+                    <caption>
+                      What matures in each year
+                    </caption>
+                    <tr>
+                      <th scope="col">Year</th>
+                      <th scope="col">GICs</th>
+                      <th scope="col">Principal</th>
+                      <th scope="col">At maturity</th>
+                    </tr>
+                    @for (year of report.years; track year.year) {
+                      <tr>
+                        <th scope="row">{{ year.year }}</th>
+                        <td>{{ year.count }}</td>
+                        <td>{{ year.principal | money }}</td>
+                        <td>{{ year.maturityValue | money }}</td>
+                      </tr>
+                    }
+                  </table>
+                </div>
+              </div>
+            </div>
+          }
+        }
+
+        <div class="card">
+          <ul class="gic-list" aria-label="GICs" [class.is-reloading]="gics.isLoading()">
+            @for (gic of all(); track gic.id) {
+              <li
+                class="gic-row d-flex align-items-center gap-2 gap-sm-3"
+                [class.is-matured]="gic.status === Status.Matured"
+              >
+                <div class="gic-main flex-grow-1 min-w-0">
+                  <div class="fw-medium text-truncate">
+                    {{ gic.issuer }} · {{ rate(gic.rate) }}
+                    @if (gic.plan !== Plan.None) {
+                      <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{
+                        planLabels[gic.plan]
+                      }}</span>
+                    }
+                    @if (gic.status !== Status.Active) {
+                      <span
+                        class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1"
+                        >{{ gic.status === Status.Matured ? 'Matured' : 'Not started' }}</span
+                      >
+                    }
+                  </div>
+                  <div class="small text-body-secondary">{{ describe(gic) }}</div>
+                  @if (gic.status === Status.Active) {
+                    <div
+                      class="progress gic-progress mt-1"
+                      role="progressbar"
+                      [attr.aria-valuenow]="elapsed(gic)"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-label]="'Part of the term of ' + gic.issuer + ' that is over'"
+                    >
+                      <div class="progress-bar" [style.width.%]="elapsed(gic)"></div>
+                    </div>
+                  }
+                </div>
+                <div class="gic-amounts text-end">
+                  <div class="fw-semibold">{{ gic.value | money }}</div>
+                  <div class="small text-body-secondary">{{ outcome(gic) }}</div>
+                </div>
+                @if (canWrite()) {
+                  <span class="d-inline-flex">
+                    <button
+                      type="button"
+                      class="btn btn-icon"
+                      [attr.aria-label]="'Edit the GIC of ' + gic.issuer"
+                      (click)="editing.set(gic)"
+                    >
+                      <app-icon name="pencil" [size]="16" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-icon"
+                      [attr.aria-label]="'Delete the GIC of ' + gic.issuer"
+                      (click)="deleting.set(gic)"
+                    >
+                      <app-icon name="trash" [size]="16" />
+                    </button>
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+        <p class="small text-body-secondary mt-2 mb-0">
+          The values follow the rate and the dates of each GIC. An issuer can count days in another
+          way, so a value can differ from its statement by some cents. The GICs are not in
+          <a routerLink="/money/net-worth">Net worth</a> yet.
+        </p>
+      }
+    } @else {
+      <app-skeleton [lines]="6" height="2rem" />
+    }
+
+    @if (editing() !== undefined) {
+      <app-modal [title]="editing() ? 'Edit GIC' : 'New GIC'" (closed)="editing.set(undefined)">
+        @if (accounts.hasValue()) {
+          <app-gic-form
+            [gic]="editing() ?? null"
+            [accounts]="holdingAccounts()"
+            [saving]="saving()"
+            (submitGic)="onFormSubmit($event)"
+            (cancelled)="editing.set(undefined)"
+          />
+        } @else if (accounts.error()) {
+          <app-error-state message="Could not load the accounts." (retry)="accounts.reload()" />
+        } @else {
+          <app-skeleton [lines]="4" height="2rem" />
+        }
+      </app-modal>
+    }
+
+    @if (planning()) {
+      <app-modal title="Plan a ladder" (closed)="planning.set(false)">
+        <app-ladder-planner />
+      </app-modal>
+    }
+
+    @if (deleting(); as gic) {
+      <app-confirm-dialog
+        [title]="'Delete the GIC of ' + gic.issuer + '?'"
+        message="Only this record goes. Your accounts and transactions do not change."
+        confirmLabel="Delete"
+        [danger]="true"
+        (confirmed)="confirmDelete()"
+        (cancelled)="deleting.set(null)"
+      />
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class InvestmentsComponent {
+  /** A read-only user sees the page without add, edit, and delete. The ladder planner stores nothing: it stays. */
+  protected readonly canWrite = inject(AuthService).canWrite;
+  private readonly gicRepository = inject(GicRepository);
+  private readonly accountRepository = inject(AccountRepository);
+  private readonly theme = inject(ThemeService);
+  private readonly toasts = inject(ToastService);
+
+  readonly ladder = rxResource({ stream: () => this.gicRepository.getLadder() });
+  readonly gics = rxResource({ stream: () => this.gicRepository.getAll() });
+  readonly accounts = rxResource({ stream: () => this.accountRepository.getAll() });
+  readonly report = keptValueOf(this.ladder);
+  readonly all = keptValueOf(this.gics);
+  /** A GIC is held in a savings or investment account. */
+  readonly holdingAccounts = computed(() =>
+    (this.accounts.value() ?? []).filter((account) => holdsSavings(account.type)),
+  );
+
+  /** undefined: dialog closed; null: adding; a GIC: editing it. */
+  readonly editing = signal<GicOutputDto | null | undefined>(undefined);
+  readonly deleting = signal<GicOutputDto | null>(null);
+  readonly planning = signal(false);
+  readonly saving = signal(false);
+
+  readonly ladderChart = computed(() => {
+    const report = this.report()!;
+    return gicLadderChart(report.rungs, report.asOf, chartTheme(this.theme.theme()));
+  });
+  readonly yearsChart = computed(() =>
+    gicYearsChart(this.report()?.years ?? [], chartTheme(this.theme.theme())),
+  );
+  /** Room for each bar of the ladder, and for the axis. */
+  readonly ladderHeight = computed(() => 3 + (this.report()?.rungs.length ?? 0) * 2.25);
+  /** The years inside the ladder in which nothing matures. */
+  readonly gapYears = computed(() =>
+    (this.report()?.years ?? []).filter((year) => year.count === 0).map((year) => year.year),
+  );
+
+  protected readonly Status = GicStatus;
+  protected readonly Plan = RegisteredPlan;
+  protected readonly planLabels = PLAN_LABELS;
+
+  reload(): void {
+    this.ladder.reload();
+    this.gics.reload();
+  }
+
+  format(amount: number): string {
+    return formatCurrency(amount);
+  }
+
+  rate(value: number): string {
+    return formatRate(value);
+  }
+
+  day(value: string): string {
+    return formatDay(value);
+  }
+
+  timeLeft(days: number): string {
+    return formatTimeLeft(days);
+  }
+
+  /** "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable". */
+  describe(gic: GicOutputDto): string {
+    return [
+      gic.accountName,
+      GIC_INTEREST_LABELS[gic.interest],
+      `${formatDay(gic.startDate)} to ${formatDay(gic.maturityDate)}`,
+      ...(gic.cashable ? ['Cashable'] : []),
+      ...(gic.note ? [gic.note] : []),
+    ].join(' · ');
+  }
+
+  /** Under the value: what the GIC returns, and when. */
+  outcome(gic: GicOutputDto): string {
+    if (gic.status === GicStatus.Matured) {
+      return `Paid ${formatCurrency(gic.totalInterest)} of interest`;
+    }
+    return `${formatCurrency(gic.maturityValue)} in ${formatTimeLeft(gic.daysToMaturity)}`;
+  }
+
+  /** How much of the term is over, 0 to 100. */
+  elapsed(gic: GicOutputDto): number {
+    if (gic.termDays <= 0) return 100;
+    return Math.max(0, Math.min(100, Math.round((1 - gic.daysToMaturity / gic.termDays) * 100)));
+  }
+
+  onFormSubmit(input: GicInputDto): void {
+    if (this.saving()) return;
+    const editing = this.editing();
+    const request = editing
+      ? this.gicRepository.update(editing.id, input)
+      : this.gicRepository.create(input);
+
+    this.saving.set(true);
+    request.subscribe({
+      next: (gic) => {
+        this.saving.set(false);
+        this.editing.set(undefined);
+        this.reload();
+        this.toasts.success(
+          editing ? `Saved the GIC of ${gic.issuer}` : `Added the GIC of ${gic.issuer}`,
+        );
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toasts.error(
+          validationDetail(error, editing ? 'Could not save the GIC.' : 'Could not add the GIC.'),
+        );
+      },
+    });
+  }
+
+  confirmDelete(): void {
+    const gic = this.deleting();
+    if (!gic) return;
+    this.deleting.set(null);
+    this.gicRepository.delete(gic.id).subscribe({
+      next: () => {
+        this.reload();
+        this.toasts.success(`Deleted the GIC of ${gic.issuer}`);
+      },
+      error: (error: unknown) => {
+        this.reload();
+        this.toasts.error(conflictDetail(error, 'Could not delete the GIC.'));
+      },
+    });
+  }
+}

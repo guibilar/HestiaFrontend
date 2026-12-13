@@ -10,4 +10,6 @@ export const TEXT_LIMITS = {
   categoryName: 50,
   transactionNote: 500,
   tagName: 40,
+  gicIssuer: 100,
+  gicNote: 500,
 } as const;
