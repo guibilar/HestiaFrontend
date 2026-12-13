@@ -860,6 +860,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Reports/gic-events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What the issuers of the GICs pay from a day to a day (both included): interest payments and maturities.
+     * @description Without `from`: from today. Without `to`: to one year after the first day.
+     */
+    get: operations['GetGicEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Reports/net-worth': {
     parameters: {
       query?: never;
@@ -2746,6 +2766,21 @@ export interface components {
       keyword: string;
       flow?: components['schemas']['Flow'];
     };
+    GicEvent: {
+      /** Format: uuid */
+      gicId?: string;
+      issuer: string;
+      /** Format: uuid */
+      accountId?: string;
+      accountName: string;
+      /** Format: date */
+      date?: string;
+      kind?: components['schemas']['GicEventKind'];
+      /** Format: double */
+      amount?: number | string;
+    };
+    /** @enum {unknown} */
+    GicEventKind: 'InterestPayment' | 'Maturity';
     GicInputDto: {
       /** Format: uuid */
       accountId: null | string;
@@ -5619,6 +5654,29 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['GicLadderReport'];
+        };
+      };
+    };
+  };
+  GetGicEvents: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicEvent'][];
         };
       };
     };

@@ -28,6 +28,7 @@ import { conflictDetail, validationDetail } from '../../shared/utils/problem-det
 import { keptValueOf } from '../../shared/utils/resource-value';
 import { gicLadderChart, gicYearsChart } from './gic-charts';
 import { GicFormComponent } from './gic-form.component';
+import { GicPaymentsComponent } from './gic-payments.component';
 import { LadderPlannerComponent } from './ladder-planner.component';
 
 Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
@@ -45,6 +46,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
     ConfirmDialogComponent,
     ErrorStateComponent,
     GicFormComponent,
+    GicPaymentsComponent,
     IconComponent,
     LadderPlannerComponent,
     ModalComponent,
@@ -211,6 +213,12 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
           }
         }
 
+        @if (events(); as events) {
+          @if (events.length > 0) {
+            <app-gic-payments [events]="events" />
+          }
+        }
+
         <div class="card">
           <ul class="gic-list" aria-label="GICs" [class.is-reloading]="gics.isLoading()">
             @for (gic of all(); track gic.id) {
@@ -338,6 +346,9 @@ export class InvestmentsComponent {
   readonly ladder = rxResource({ stream: () => this.gicRepository.getLadder() });
   readonly gics = rxResource({ stream: () => this.gicRepository.getAll() });
   readonly accounts = rxResource({ stream: () => this.accountRepository.getAll() });
+  /** What the issuers pay in the next twelve months. When it does not load, its card does not show. */
+  private readonly coming = rxResource({ stream: () => this.gicRepository.getComingEvents() });
+  readonly events = keptValueOf(this.coming);
   readonly report = keptValueOf(this.ladder);
   private readonly loaded = keptValueOf(this.gics);
   /**
@@ -384,6 +395,7 @@ export class InvestmentsComponent {
   reload(): void {
     this.ladder.reload();
     this.gics.reload();
+    this.coming.reload();
   }
 
   format(amount: number): string {

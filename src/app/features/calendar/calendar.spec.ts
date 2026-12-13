@@ -1,7 +1,9 @@
 import {
   addDays,
+  accentOf,
   addMonths,
   dayHeading,
+  itemIcon,
   itemsOn,
   joinRepeat,
   monthTitle,
@@ -102,5 +104,15 @@ describe('calendar helpers', () => {
     expect(joinRepeat('FREQ=YEARLY', '2030-01-01', true, 'America/Toronto')).toBe(
       'FREQ=YEARLY;UNTIL=20300101',
     );
+  });
+
+  it('gives the Money items of GICs their icons and the Money colour', () => {
+    const maturity = testCalendarItem({ module: 'Money', kind: 'gic-maturity' });
+    const interest = testCalendarItem({ module: 'Money', kind: 'gic-interest' });
+
+    expect([itemIcon(maturity), itemIcon(interest)]).toEqual(['bank', 'wallet']);
+    expect(accentOf(maturity)).toBe('money');
+    // A kind of a newer server gets the general icon.
+    expect(itemIcon(testCalendarItem({ module: 'Money', kind: 'new-kind' }))).toBe('calendar');
   });
 });

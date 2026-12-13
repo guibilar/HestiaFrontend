@@ -25,6 +25,7 @@ import type { GicLadderYear } from '../src/app/core/models/outputs/gic-output-dt
 import type { GicLadderReport } from '../src/app/core/models/outputs/gic-output-dto';
 import type { GicLadderPreviewRung } from '../src/app/core/models/outputs/gic-output-dto';
 import type { GicLadderPreview } from '../src/app/core/models/outputs/gic-output-dto';
+import type { GicEvent } from '../src/app/core/models/outputs/gic-output-dto';
 import type { RoomDto } from '../src/app/core/models/outputs/home-output-dto';
 import type { ItemLinkDto } from '../src/app/core/models/outputs/home-output-dto';
 import type { ItemSummaryDto } from '../src/app/core/models/outputs/home-output-dto';
@@ -134,6 +135,8 @@ check<Fits<GicLadderPreviewRung, Schemas['GicLadderPreviewRung']>>();
 check<NoExtra<GicLadderPreviewRung, Schemas['GicLadderPreviewRung']>>();
 check<Fits<GicLadderPreview, Schemas['GicLadderPreview']>>();
 check<NoExtra<GicLadderPreview, Schemas['GicLadderPreview']>>();
+check<Fits<GicEvent, Schemas['GicEvent']>>();
+check<NoExtra<GicEvent, Schemas['GicEvent']>>();
 check<Fits<RoomDto, Schemas['RoomDto']>>();
 check<NoExtra<RoomDto, Schemas['RoomDto']>>();
 check<Fits<ItemLinkDto, Schemas['ItemLinkDto']>>();

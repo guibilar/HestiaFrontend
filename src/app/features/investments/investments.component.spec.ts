@@ -6,7 +6,8 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { GicInterest, GicStatus } from '../../core/models/enums/gic';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
-import { GicLadderReport, GicOutputDto } from '../../core/models/outputs/gic-output-dto';
+import { GicEvent, GicLadderReport, GicOutputDto } from '../../core/models/outputs/gic-output-dto';
+import { GicEventKind } from '../../core/models/enums/gic';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { gic } from './gic.fixture';
 import { InvestmentsComponent } from './investments.component';
@@ -78,6 +79,8 @@ const empty: GicLadderReport = {
   years: [],
 };
 
+const EVENTS = '/api/Reports/gic-events';
+
 describe('InvestmentsComponent', () => {
   let fixture: ComponentFixture<InvestmentsComponent>;
   let http: HttpTestingController;
@@ -86,7 +89,11 @@ describe('InvestmentsComponent', () => {
   const root = () => fixture.nativeElement as HTMLElement;
   const text = (el: Element) => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim();
 
-  async function load(report: GicLadderReport, gics: GicOutputDto[]): Promise<void> {
+  async function load(
+    report: GicLadderReport,
+    gics: GicOutputDto[],
+    events: GicEvent[] = [],
+  ): Promise<void> {
     TestBed.configureTestingModule({
       imports: [InvestmentsComponent],
       providers: [
@@ -104,6 +111,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Reports/gic-ladder').flush(report);
     http.expectOne('/api/Gics').flush(gics);
     http.expectOne('/api/Accounts').flush([]);
+    http.expectOne(EVENTS).flush(events);
     await fixture.whenStable();
   }
 
@@ -166,6 +174,7 @@ describe('InvestmentsComponent', () => {
     TestBed.tick();
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Accounts').flush([]);
+    http.expectOne(EVENTS).flush([]);
     const list = http.expectOne('/api/Gics');
     // Not whenStable: the list request is still open. A turn of the event loop lets the report arrive.
     await new Promise((resolve) => setTimeout(resolve));
@@ -217,6 +226,7 @@ describe('InvestmentsComponent', () => {
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Added the GIC of EQ Bank');
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Gics').flush([active]);
+    http.expectOne(EVENTS).flush([]);
     await fixture.whenStable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
@@ -247,6 +257,7 @@ describe('InvestmentsComponent', () => {
     );
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Gics').flush([active]);
+    http.expectOne(EVENTS).flush([]);
     await fixture.whenStable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
@@ -262,6 +273,7 @@ describe('InvestmentsComponent', () => {
 
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Gics').flush([active]);
+    http.expectOne(EVENTS).flush([]);
     await fixture.whenStable();
     expect(component.deleting()).toBeNull();
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Deleted the GIC of Oaken');
@@ -284,8 +296,65 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Reports/gic-ladder').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/Gics').flush([]);
     http.expectOne('/api/Accounts').flush([]);
+    http.expectOne(EVENTS).flush([]);
     await fixture.whenStable();
 
     expect(root().textContent).toContain('Could not load your GICs.');
+  });
+
+  it('lists the coming payments with their amounts, and hides the card without one', async () => {
+    const event = (
+      date: string,
+      kind: GicEventKind,
+      amount: number,
+      issuer = 'Oaken',
+    ): GicEvent => ({
+      gicId: 'g1',
+      issuer,
+      accountId: 'a1',
+      accountName: 'EQ TFSA',
+      date,
+      kind,
+      amount,
+    });
+    await load(
+      ladder,
+      [active],
+      [
+        event('2026-11-15', GicEventKind.InterestPayment, 50),
+        event('2026-11-20', GicEventKind.Maturity, 11576.25, 'EQ Bank'),
+        event('2026-12-15', GicEventKind.InterestPayment, 50),
+        event('2027-01-15', GicEventKind.InterestPayment, 50),
+        event('2027-02-15', GicEventKind.InterestPayment, 50),
+        event('2027-03-15', GicEventKind.Maturity, 12050.1),
+      ],
+    );
+
+    const card = root().querySelector('app-gic-payments')!;
+    expect(text(card.querySelector('p')!)).toBe('$23,826.35 comes back in the next twelve months');
+    const rows = () =>
+      Array.from(card.querySelectorAll('[aria-label="Coming payments"] li')).map(text);
+    expect(rows()).toEqual([
+      'Oaken Interest · Nov 15, 2026 · EQ TFSA $50.00',
+      'EQ Bank Matures · Nov 20, 2026 · EQ TFSA $11,576.25',
+      'Oaken Interest · Dec 15, 2026 · EQ TFSA $50.00',
+      'Oaken Interest · Jan 15, 2027 · EQ TFSA $50.00',
+      'Oaken Interest · Feb 15, 2027 · EQ TFSA $50.00',
+    ]);
+
+    const more = card.querySelector<HTMLButtonElement>('button')!;
+    expect(text(more)).toBe('Show all 6');
+    more.click();
+    await fixture.whenStable();
+    expect(rows()).toHaveLength(6);
+    expect(rows()[5]).toBe('Oaken Matures · Mar 15, 2027 · EQ TFSA $12,050.10');
+    expect(text(more)).toBe('Show fewer');
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('shows no payments card when nothing is paid in the next twelve months', async () => {
+    await load(ladder, [active]);
+
+    expect(root().querySelector('app-gic-payments')).toBeNull();
   });
 });

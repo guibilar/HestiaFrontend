@@ -3,7 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api-config';
 import { GicInputDto, GicLadderPreviewInputDto } from '../models/inputs/gic-input-dto';
-import { GicLadderPreview, GicLadderReport, GicOutputDto } from '../models/outputs/gic-output-dto';
+import {
+  GicEvent,
+  GicLadderPreview,
+  GicLadderReport,
+  GicOutputDto,
+} from '../models/outputs/gic-output-dto';
 
 /** GICs (Finance module): the certificates, the ladder they make, and a ladder to try before buying. */
 @Injectable({
@@ -33,6 +38,11 @@ export class GicRepository {
   /** The GICs that are not matured, as a ladder. */
   getLadder(): Observable<GicLadderReport> {
     return this.http.get<GicLadderReport>(`${API_BASE_URL}/Reports/gic-ladder`);
+  }
+
+  /** What the issuers pay in the next twelve months, from today: interest payments and maturities, by day. */
+  getComingEvents(): Observable<GicEvent[]> {
+    return this.http.get<GicEvent[]>(`${API_BASE_URL}/Reports/gic-events`);
   }
 
   /** Calculates a ladder; nothing is stored. A read-only user can call it. */

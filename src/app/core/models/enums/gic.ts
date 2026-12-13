@@ -8,6 +8,12 @@ export enum GicInterest {
   PaidAnnually = 'PaidAnnually',
 }
 
+/** What a payment of the issuer of a GIC is. */
+export enum GicEventKind {
+  InterestPayment = 'InterestPayment',
+  Maturity = 'Maturity',
+}
+
 /** Where a GIC is in its term today. */
 export enum GicStatus {
   Upcoming = 'Upcoming',
