@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -8,9 +8,11 @@ import { GicInterest, GicStatus } from '../../core/models/enums/gic';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import { GicEvent, GicLadderReport, GicOutputDto } from '../../core/models/outputs/gic-output-dto';
 import { GicEventKind } from '../../core/models/enums/gic';
+import { TaskSummaryDto } from '../../core/models/outputs/task-output-dto';
+import { testTaskSummary } from '../../testing/test-tasks';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { gic } from './gic.fixture';
-import { InvestmentsComponent } from './investments.component';
+import { InvestmentsComponent, reminderDay } from './investments.component';
 
 const active = gic();
 const upcoming = gic({
@@ -80,6 +82,9 @@ const empty: GicLadderReport = {
 };
 
 const EVENTS = '/api/Reports/gic-events';
+/** The open tasks about GICs. */
+const isTasks = (request: HttpRequest<unknown>) =>
+  request.url === '/api/tasks/open-with-link' && request.params.get('kind') === 'Money.Gic';
 
 describe('InvestmentsComponent', () => {
   let fixture: ComponentFixture<InvestmentsComponent>;
@@ -93,6 +98,7 @@ describe('InvestmentsComponent', () => {
     report: GicLadderReport,
     gics: GicOutputDto[],
     events: GicEvent[] = [],
+    tasks: TaskSummaryDto[] = [],
   ): Promise<void> {
     TestBed.configureTestingModule({
       imports: [InvestmentsComponent],
@@ -112,6 +118,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Gics').flush(gics);
     http.expectOne('/api/Accounts').flush([]);
     http.expectOne(EVENTS).flush(events);
+    http.expectOne(isTasks).flush(tasks);
     await fixture.whenStable();
   }
 
@@ -129,8 +136,8 @@ describe('InvestmentsComponent', () => {
     ]);
     expect(Array.from(root().querySelectorAll('[aria-label="GICs"] li')).map(text)).toEqual([
       'Oaken · 4.25% Not started Brokerage · Simple, paid at maturity · Nov 1, 2026 to Nov 1, 2027 · Cashable $2,000.00 $2,085.00 in 1 year',
-      'EQ Bank · 5% TFSA EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 $10,393.15 $11,576.25 in 2 years 3 months',
-      'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 $1,020.00 Paid $20.00 of interest',
+      'EQ Bank · 5% TFSA EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 Remind me $10,393.15 $11,576.25 in 2 years 3 months',
+      'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 Renew $1,020.00 Paid $20.00 of interest',
     ]);
     // 287 of 1,096 days are over.
     expect(root().querySelector('.gic-progress')!.getAttribute('aria-valuenow')).toBe('26');
@@ -175,6 +182,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Accounts').flush([]);
     http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
     const list = http.expectOne('/api/Gics');
     // Not whenStable: the list request is still open. A turn of the event loop lets the report arrive.
     await new Promise((resolve) => setTimeout(resolve));
@@ -227,6 +235,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
     await fixture.whenStable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
@@ -258,6 +267,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
     await fixture.whenStable();
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
@@ -274,6 +284,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Reports/gic-ladder').flush(ladder);
     http.expectOne('/api/Gics').flush([active]);
     http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
     await fixture.whenStable();
     expect(component.deleting()).toBeNull();
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe('Deleted the GIC of Oaken');
@@ -297,6 +308,7 @@ describe('InvestmentsComponent', () => {
     http.expectOne('/api/Gics').flush([]);
     http.expectOne('/api/Accounts').flush([]);
     http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
     await fixture.whenStable();
 
     expect(root().textContent).toContain('Could not load your GICs.');
@@ -356,5 +368,184 @@ describe('InvestmentsComponent', () => {
     await load(ladder, [active]);
 
     expect(root().querySelector('app-gic-payments')).toBeNull();
+  });
+
+  it('offers a renewal and a reminder, and shows the ones that exist', async () => {
+    const renewed = gic({ id: 'g4', issuer: 'Tangerine', renewedToId: 'g2' });
+    const reminder = testTaskSummary({
+      id: 't1',
+      dueOn: '2028-12-25',
+      links: [{ id: 'l1', kind: 'Money.Gic', targetId: 'g1', createdAt: '2026-10-10T15:00:00Z' }],
+    });
+    const renewal = { ...upcoming, renewedFromId: 'g4' };
+    const stale = testTaskSummary({
+      id: 't2',
+      dueOn: '2028-12-20',
+      links: [{ id: 'l2', kind: 'Money.Gic', targetId: 'g4', createdAt: '2026-10-10T15:00:00Z' }],
+    });
+    const soon = gic({ id: 'g5', issuer: 'Soon', daysToMaturity: 90 });
+    const notYet = gic({ id: 'g6', issuer: 'Not yet', daysToMaturity: 91 });
+    await load(ladder, [renewal, active, renewed, soon, notYet, matured], [], [stale, reminder]);
+    const rows = [...root().querySelectorAll('[aria-label="GICs"] li')];
+    const actions = (row: Element) =>
+      [...row.querySelectorAll('.gic-actions button, .gic-actions a')].map(text);
+
+    // Not bought yet: nothing to decide.
+    expect(actions(rows[0])).toEqual([]);
+    // Active with a reminder: the link to its task takes the place of "Remind me". Its maturity is years away,
+    // so it cannot be renewed yet.
+    expect(actions(rows[1])).toEqual(['Reminder on Dec 25, 2028']);
+    expect(rows[1].querySelector('.gic-actions a')?.getAttribute('href')).toBe('/tasks/t1');
+    // Renewed: the decision is made. Its renewal has a badge.
+    expect(text(rows[0])).toContain('Oaken · 4.25% RenewalNot started');
+    // A reminder that is still open stays in view, so it can be closed.
+    expect(actions(rows[2])).toEqual(['Reminder on Dec 20, 2028']);
+    expect(text(rows[2].querySelector('[data-testid="renewed-to"]')!)).toBe(
+      'Renewed: Oaken at 4.25% from Nov 1, 2026',
+    );
+    // Matured without a renewal: the decision is due now, so no reminder.
+    expect(actions(rows[5])).toEqual(['Renew']);
+    // From 90 days before the maturity a GIC can be renewed.
+    expect(actions(rows[3])).toEqual(['Renew', 'Remind me']);
+    expect(actions(rows[4])).toEqual(['Remind me']);
+  });
+
+  it('hides the reminders when the tasks do not load, and all actions from a read-only user', async () => {
+    canWrite = false;
+    const reminder = testTaskSummary({
+      id: 't1',
+      links: [{ id: 'l1', kind: 'Money.Gic', targetId: 'g1', createdAt: '2026-10-10T15:00:00Z' }],
+    });
+    await load(ladder, [active, matured], [], [reminder]);
+
+    // A read-only user sees the reminder that exists, and nothing to click but its link.
+    expect([...root().querySelectorAll('.gic-actions button')].length).toBe(0);
+    expect([...root().querySelectorAll('.gic-actions a')].map(text)).toEqual([
+      `Reminder on ${fixture.componentInstance.day(reminder.dueOn!)}`,
+    ]);
+  });
+
+  it('adds a reminder task a week before the maturity, linked to the GIC', async () => {
+    await load(ladder, [active]);
+    const button = [...root().querySelectorAll<HTMLButtonElement>('.gic-actions button')].find(
+      (b) => text(b) === 'Remind me',
+    )!;
+
+    button.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/tasks' });
+    expect(request.request.body).toEqual({
+      title: 'Renew or cash out the EQ Bank GIC',
+      notes:
+        'It matures on Jan 1, 2029 in EQ TFSA. Compare rates, then renew it or take the money.',
+      dueOn: '2028-12-25',
+      tags: [],
+      repeat: null,
+      links: [{ kind: 'Money.Gic', targetId: 'g1' }],
+    });
+    request.flush({});
+    TestBed.tick();
+
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
+      'Added a reminder for Dec 25, 2028 to Tasks',
+    );
+    // Only the tasks load again.
+    http.expectOne(isTasks).flush([]);
+    await fixture.whenStable();
+  });
+
+  it('renews a GIC and loads the page again', async () => {
+    const active = gic({ daysToMaturity: 30 });
+    await load(ladder, [active]);
+    const component = fixture.componentInstance;
+    [...root().querySelectorAll<HTMLButtonElement>('.gic-actions button')]
+      .find((b) => text(b) === 'Renew')!
+      .click();
+    expect(component.renewing()).toBe(active);
+
+    component.onRenewSubmit({
+      accountId: 'a1',
+      issuer: 'Oaken',
+      principal: 11576.25,
+      rate: 4,
+      startDate: '2029-01-01',
+      maturityDate: '2030-01-01',
+      interest: GicInterest.CompoundAnnually,
+      cashable: false,
+    });
+    http
+      .expectOne({ method: 'POST', url: '/api/Gics/g1/renew' })
+      .flush(gic({ id: 'g9', issuer: 'Oaken', renewedFromId: 'g1' }));
+    TestBed.tick();
+
+    expect(component.renewing()).toBeNull();
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
+      'Renewed the GIC of EQ Bank with Oaken',
+    );
+    // The same issuer is not named twice.
+    component.renewing.set(active);
+    component.onRenewSubmit({
+      accountId: 'a1',
+      issuer: 'EQ Bank',
+      principal: 11576.25,
+      rate: 4,
+      startDate: '2029-01-01',
+      maturityDate: '2030-01-01',
+      interest: GicInterest.CompoundAnnually,
+      cashable: false,
+    });
+    http.expectOne({ method: 'POST', url: '/api/Gics/g1/renew' }).flush(gic({ id: 'g10' }));
+    expect(TestBed.inject(ToastService).toasts()[1].message).toBe('Renewed the GIC of EQ Bank');
+    http.expectOne('/api/Reports/gic-ladder').flush(ladder);
+    http.expectOne('/api/Gics').flush([active]);
+    http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
+    await fixture.whenStable();
+  });
+
+  it('closes the renewal when the GIC has one already', async () => {
+    await load(ladder, [active]);
+    const component = fixture.componentInstance;
+    component.renewing.set(active);
+
+    component.onRenewSubmit({
+      accountId: 'a1',
+      issuer: 'Oaken',
+      principal: 11576.25,
+      rate: 4,
+      startDate: '2029-01-01',
+      maturityDate: '2030-01-01',
+      interest: GicInterest.CompoundAnnually,
+      cashable: false,
+    });
+    http
+      .expectOne({ method: 'POST', url: '/api/Gics/g1/renew' })
+      .flush(
+        { detail: 'This GIC has a renewal already. Delete that renewal to renew the GIC again.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    TestBed.tick();
+
+    expect(component.renewing()).toBeNull();
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
+      'This GIC has a renewal already. Delete that renewal to renew the GIC again.',
+    );
+    http.expectOne('/api/Reports/gic-ladder').flush(ladder);
+    http.expectOne('/api/Gics').flush([active]);
+    http.expectOne(EVENTS).flush([]);
+    http.expectOne(isTasks).flush([]);
+    await fixture.whenStable();
+  });
+});
+
+describe('reminderDay', () => {
+  it('is a week before the maturity, across months and years', () => {
+    expect(reminderDay('2029-01-01', '2026-10-15')).toBe('2028-12-25');
+    expect(reminderDay('2028-03-05', '2026-10-15')).toBe('2028-02-27');
+  });
+
+  it('is today when that day is over', () => {
+    expect(reminderDay('2026-10-18', '2026-10-15')).toBe('2026-10-15');
+    expect(reminderDay('2026-10-22', '2026-10-15')).toBe('2026-10-15');
+    expect(reminderDay('2026-10-23', '2026-10-15')).toBe('2026-10-16');
   });
 });

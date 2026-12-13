@@ -31,6 +31,11 @@ export class GicRepository {
     return this.http.put<GicOutputDto>(`${this.baseUrl}/${id}`, gic);
   }
 
+  /** Adds the GIC that renews this one. It starts on the maturity date of this one, or later. */
+  renew(id: string, gic: GicInputDto): Observable<GicOutputDto> {
+    return this.http.post<GicOutputDto>(`${this.baseUrl}/${id}/renew`, gic);
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }

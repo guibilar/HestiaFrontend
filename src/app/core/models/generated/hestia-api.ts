@@ -670,6 +670,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Gics/{id}/renew': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Adds the GIC that renews this one: the money goes into the new GIC at maturity.
+     * @description The body is the new GIC. It starts on the maturity date of the renewed GIC, or later. A GIC has at most one renewal (409).
+     */
+    post: operations['RenewGic'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Gics/ladder-preview': {
     parameters: {
       query?: never;
@@ -2059,6 +2079,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/tasks/open-with-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The open tasks with at least one link of a kind, for example ?kind=Money.Gic: all reminders about GICs.
+     * @description Each task has its links, so the caller sees the targets. In list order (due date first).
+     */
+    get: operations['ListOpenTasksWithLink'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/tasks/{id}': {
     parameters: {
       query?: never;
@@ -2900,6 +2940,10 @@ export interface components {
       interest?: components['schemas']['GicInterest'];
       cashable?: boolean;
       note?: null | string;
+      /** Format: uuid */
+      renewedFromId?: null | string;
+      /** Format: uuid */
+      renewedToId?: null | string;
       status?: components['schemas']['GicStatus'];
       /** Format: int32 */
       termDays?: number | string;
@@ -5423,6 +5467,32 @@ export interface operations {
       };
     };
   };
+  RenewGic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GicInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
   PreviewGicLadder: {
     parameters: {
       query?: never;
@@ -7331,6 +7401,28 @@ export interface operations {
       query?: {
         kind?: string;
         id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TaskSummaryDto'][];
+        };
+      };
+    };
+  };
+  ListOpenTasksWithLink: {
+    parameters: {
+      query?: {
+        kind?: string;
       };
       header?: never;
       path?: never;

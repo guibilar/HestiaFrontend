@@ -195,6 +195,12 @@
                       </span>
                     </a>
                     <span class="text-nowrap fw-medium">{{ tx.amount | money }}</span>
+                  } @else if (view.link.kind === 'Money.Gic') {
+                    <app-icon name="bank" [size]="16" class="text-body-secondary" />
+                    <a class="flex-grow-1 min-w-0 link-target" routerLink="/money/investments">
+                      <span class="d-block fw-medium">A GIC</span>
+                      <span class="d-block small text-body-secondary">See it in Investments</span>
+                    </a>
                   } @else if (view.link.kind === 'Documents.Document') {
                     <span class="flex-grow-1 text-body-secondary small"
                       >A document that does not exist any more</span

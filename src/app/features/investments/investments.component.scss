@@ -45,6 +45,16 @@
   overflow-wrap: anywhere;
 }
 
+// "Renew" and the reminder, under the terms.
+.gic-actions {
+  column-gap: 0.875rem;
+
+  .btn-link {
+    font-size: inherit;
+    vertical-align: baseline;
+  }
+}
+
 // The part of the term that is over.
 .gic-progress {
   height: 0.25rem;

@@ -8,7 +8,7 @@ import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
 import { AccountOutputDto } from '../../core/models/outputs/account-output-dto';
 import { GicOutputDto } from '../../core/models/outputs/gic-output-dto';
 import { gic } from './gic.fixture';
-import { GicFormComponent, addYears } from './gic-form.component';
+import { GicFormComponent, addYears, wholeYears } from './gic-form.component';
 
 function account(id: string, name: string, plan = RegisteredPlan.None): AccountOutputDto {
   return {
@@ -28,13 +28,18 @@ describe('GicFormComponent', () => {
 
   const root = () => fixture.nativeElement as HTMLElement;
 
-  function create(editing: GicOutputDto | null, accounts: AccountOutputDto[]) {
+  function create(
+    editing: GicOutputDto | null,
+    accounts: AccountOutputDto[],
+    renews: GicOutputDto | null = null,
+  ) {
     TestBed.configureTestingModule({
       imports: [GicFormComponent],
       providers: [provideZonelessChangeDetection()],
     });
     fixture = TestBed.createComponent(GicFormComponent);
     fixture.componentRef.setInput('gic', editing);
+    fixture.componentRef.setInput('renews', renews);
     fixture.componentRef.setInput('accounts', accounts);
     component = fixture.componentInstance;
     submitted = [];
@@ -201,5 +206,71 @@ describe('GicFormComponent', () => {
         note: 'Rung 3',
       },
     ]);
+  });
+
+  it('renews a GIC: its money from its maturity date, the same term, and no rate yet', () => {
+    const old = gic({ interest: GicInterest.PaidAnnually, cashable: true, note: 'Rung 3' });
+    create(null, [account('a1', 'EQ TFSA', RegisteredPlan.Tfsa), account('a2', 'Other')], old);
+
+    expect(root().querySelector('[data-testid="renewal-hint"]')!.textContent).toContain(
+      'EQ Bank pays $11,576.25 on Jan 1, 2029.',
+    );
+    expect(root().querySelector('button[type="submit"]')!.textContent!.trim()).toBe('Renew');
+    expect(component.term()).toBe(3);
+    // Without a rate nothing is sent.
+    component.onSubmit();
+    expect(submitted).toEqual([]);
+    expect(component.form.controls.rate.hasError('required')).toBe(true);
+
+    component.form.controls.rate.setValue(4.1);
+    component.onSubmit();
+
+    expect(submitted).toEqual([
+      {
+        accountId: 'a1',
+        issuer: 'EQ Bank',
+        principal: 11576.25,
+        rate: 4.1,
+        startDate: '2029-01-01',
+        maturityDate: '2032-01-01',
+        interest: GicInterest.PaidAnnually,
+        cashable: true,
+        note: null,
+      },
+    ]);
+  });
+
+  it('refuses a renewal that starts before the maturity of the old GIC', () => {
+    create(null, [account('a1', 'EQ TFSA')], gic());
+
+    component.form.controls.startDate.setValue('2028-12-31');
+    expect(component.form.controls.startDate.hasError('beforeMaturity')).toBe(true);
+    component.form.controls.startDate.markAsTouched();
+    fixture.detectChanges();
+    expect(root().textContent).toContain(
+      'A renewal starts when the GIC matures (Jan 1, 2029) or later.',
+    );
+    // Some days later is fine: the money can arrive late.
+    component.form.controls.startDate.setValue('2029-01-04');
+    expect(component.form.controls.startDate.valid).toBe(true);
+  });
+
+  it('leaves the account and the term open when the old ones do not fit', () => {
+    const old = gic({ accountId: 'gone', startDate: '2026-01-01', maturityDate: '2026-07-01' });
+    create(null, [account('a1', 'EQ TFSA'), account('a2', 'Other')], old);
+
+    expect(component.form.controls.accountId.value).toBe('');
+    expect(component.form.controls.maturityDate.value).toBe('');
+    expect(component.form.controls.startDate.value).toBe('2026-07-01');
+  });
+});
+
+describe('wholeYears', () => {
+  it('is the term in years, or null', () => {
+    expect(wholeYears('2026-01-01', '2029-01-01')).toBe(3);
+    expect(wholeYears('2024-02-29', '2025-02-28')).toBe(1);
+    expect(wholeYears('2026-01-01', '2036-01-01')).toBe(10);
+    expect(wholeYears('2026-01-01', '2026-07-01')).toBeNull();
+    expect(wholeYears('2026-01-01', '2037-01-01')).toBeNull();
   });
 });

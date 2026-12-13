@@ -44,6 +44,12 @@ export class TaskRepository {
     return this.http.get<TaskSummaryDto[]>(`${this.baseUrl}/by-link`, { params });
   }
 
+  /** The open tasks with at least one link of a kind, for example all reminders about GICs (`Money.Gic`). */
+  listOpenWithLink(kind: string): Observable<TaskSummaryDto[]> {
+    const params = new HttpParams().set('kind', kind);
+    return this.http.get<TaskSummaryDto[]>(`${this.baseUrl}/open-with-link`, { params });
+  }
+
   /** One task, with its last 10 completions. */
   get(id: string): Observable<TaskDto> {
     return this.http.get<TaskDto>(`${this.baseUrl}/${id}`);

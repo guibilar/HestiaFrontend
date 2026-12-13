@@ -12,6 +12,7 @@ import { TaskCountsService } from '../../../core/data/task-counts.service';
 import { DocumentSummaryDto } from '../../../core/models/outputs/document-output-dto';
 import {
   DOCUMENT_LINK,
+  GIC_LINK,
   TRANSACTION_LINK,
   TaskDto,
   TaskLinkDto,
@@ -254,6 +255,7 @@ export class TaskDetailComponent {
     if (view.document) return `“${view.document.title}”`;
     const t = view.transaction;
     if (t) return `“${t.description}”, ${formatDay(t.date)}`;
+    if (view.link.kind === GIC_LINK) return 'this GIC';
     return view.link.kind === DOCUMENT_LINK ? 'this document' : 'this item';
   }
 
