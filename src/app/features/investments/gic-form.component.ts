@@ -253,7 +253,10 @@ export function wholeYears(start: string, maturity: string): number | null {
           id="gic-cash"
           class="form-select"
           formControlName="cashAccountId"
-          aria-describedby="gic-cash-hint"
+          [attr.aria-describedby]="
+            form.hasError('sameCash') ? 'gic-cash-error gic-cash-hint' : 'gic-cash-hint'
+          "
+          [attr.aria-invalid]="form.hasError('sameCash')"
           [class.is-invalid]="form.hasError('sameCash')"
         >
           <option value="">No account: no transactions</option>
@@ -262,7 +265,7 @@ export function wholeYears(start: string, maturity: string): number | null {
           }
         </select>
         @if (form.hasError('sameCash')) {
-          <div class="invalid-feedback">
+          <div id="gic-cash-error" class="invalid-feedback">
             Choose another account than the one that holds the GIC.
           </div>
         }

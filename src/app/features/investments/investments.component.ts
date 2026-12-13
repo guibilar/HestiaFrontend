@@ -668,7 +668,6 @@ export class InvestmentsComponent {
     return formatTimeLeft(days);
   }
 
-  /** "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable". The note has its own line. */
   /** What deleting the GIC changes: with a cash account, its transactions go too. */
   deleteMessage(gic: GicOutputDto): string {
     return gic.cashAccountName
@@ -676,6 +675,10 @@ export class InvestmentsComponent {
       : 'Only this record goes. Your accounts and transactions do not change.';
   }
 
+  /**
+   * "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable · Cash account: Chequing". The note has its own
+   * line.
+   */
   describe(gic: GicOutputDto): string {
     return [
       gic.accountName,
