@@ -25,6 +25,11 @@ export const MAX_RUNGS = 20;
  * A ladder to try before buying: an amount, and a rate for each term. The server splits the amount equally over the
  * rungs and says what each returns. Nothing is stored.
  */
+/** A sum of amounts, without the error of binary fractions. */
+function roundCents(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
 @Component({
   selector: 'app-ladder-planner',
   imports: [ReactiveFormsModule, BaseChartDirective, MoneyPipe],
@@ -121,12 +126,12 @@ export const MAX_RUNGS = 20;
       <div class="border-top mt-3 pt-3" aria-live="polite">
         <p class="mb-2">
           <strong>{{ ladder.amount | money }}</strong> returns
-          <strong>{{ ladder.totalMaturityValue | money }}</strong>:
+          <strong>{{ ladder.amount + ladder.totalInterest | money }}</strong>:
           {{ ladder.totalInterest | money }} of interest, at {{ rate(ladder.averageRate) }} on
           average.
         </p>
         <div class="table-responsive">
-          <table class="table table-sm align-middle mb-2">
+          <table class="table table-sm small align-middle mb-2">
             <thead>
               <tr>
                 <th scope="col">Term</th>
@@ -139,11 +144,13 @@ export const MAX_RUNGS = 20;
             <tbody>
               @for (rung of ladder.rungs; track $index) {
                 <tr>
-                  <td>{{ rung.years }} {{ rung.years === 1 ? 'year' : 'years' }}</td>
+                  <td class="text-nowrap">
+                    {{ rung.years }} {{ rung.years === 1 ? 'year' : 'years' }}
+                  </td>
                   <td>{{ rate(rung.rate) }}</td>
                   <td class="text-end">{{ rung.principal | money }}</td>
-                  <td>{{ day(rung.maturityDate) }}</td>
-                  <td class="text-end">{{ rung.maturityValue | money }}</td>
+                  <td class="text-nowrap">{{ day(rung.maturityDate) }}</td>
+                  <td class="text-end">{{ rung.principal + rung.totalInterest | money }}</td>
                 </tr>
               }
             </tbody>
@@ -155,6 +162,10 @@ export const MAX_RUNGS = 20;
           </div>
         }
         <p class="small text-body-secondary mt-2 mb-0">
+          @if (paidOut()) {
+            "Returns" is the principal and all the interest. The issuer pays the interest during the
+            term, not at maturity.
+          }
           An estimate from the rates that you entered. It stores nothing.
         </p>
       </div>
@@ -187,9 +198,24 @@ export class LadderPlannerComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly preview = signal<GicLadderPreview | null>(null);
-  readonly chart = computed(() =>
-    gicYearsChart(this.preview()?.years ?? [], chartTheme(this.theme.theme())),
-  );
+  /** With interest that is paid out, the value at maturity leaves out the payments made before. */
+  readonly paidOut = computed(() => {
+    const interest = this.preview()?.interest;
+    return interest === GicInterest.PaidMonthly || interest === GicInterest.PaidAnnually;
+  });
+  /** What the rungs of each year return in all: the principal and all the interest, as in the table. */
+  readonly chart = computed(() => {
+    const preview = this.preview();
+    const years = (preview?.years ?? []).map((year) => ({
+      ...year,
+      maturityValue: roundCents(
+        (preview?.rungs ?? [])
+          .filter((rung) => Number(rung.maturityDate.slice(0, 4)) === year.year)
+          .reduce((sum, rung) => sum + rung.principal + rung.totalInterest, 0),
+      ),
+    }));
+    return gicYearsChart(years, chartTheme(this.theme.theme()));
+  });
 
   constructor() {
     // A result beside inputs that changed since is wrong: it goes until the next "Calculate".

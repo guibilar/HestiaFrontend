@@ -113,6 +113,42 @@ describe('LadderPlannerComponent', () => {
     expect(root().querySelector('[aria-live]')).toBeNull();
   });
 
+  it('counts the interest that is paid out during the term in what a ladder returns', async () => {
+    component.removeRung(4);
+    component.removeRung(3);
+    component.removeRung(2);
+    component.form.patchValue({
+      amount: 10000,
+      interest: GicInterest.PaidMonthly,
+      rungs: [{ rate: 4 }, { rate: 5 }],
+    });
+    component.calculate();
+    // The value at maturity is the principal and the last payment only.
+    http.expectOne('/api/Gics/ladder-preview').flush({
+      ...preview,
+      interest: GicInterest.PaidMonthly,
+      totalMaturityValue: 10037.5,
+      totalInterest: 700,
+      rungs: [
+        { ...preview.rungs[0], maturityValue: 5016.67, totalInterest: 200 },
+        { ...preview.rungs[1], rate: 5, maturityValue: 5020.83, totalInterest: 500 },
+      ],
+    });
+    await fixture.whenStable();
+
+    const text = (root().querySelector('[aria-live]') as HTMLElement).innerText.replace(
+      /\s+/g,
+      ' ',
+    );
+    expect(text).toContain('$10,000.00 returns $10,700.00: $700.00 of interest');
+    expect(text).toContain('The issuer pays the interest during the term, not at maturity.');
+    const returns = Array.from(root().querySelectorAll('tbody tr td:last-child')).map((td) =>
+      td.textContent?.trim(),
+    );
+    expect(returns).toEqual(['$5,200.00', '$5,500.00']);
+    expect(component.chart().data.datasets[0].data).toEqual([5200, 5500]);
+  });
+
   it('does not ask while a rate is missing, and shows the reason of a refusal', async () => {
     component.form.patchValue({ amount: 0.01 });
     component.calculate();
