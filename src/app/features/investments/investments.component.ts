@@ -81,7 +81,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
           <app-error-state message="Could not load your GICs." (retry)="reload()" />
         </div>
       </div>
-    } @else if (report(); as report) {
+    } @else if (ready(); as report) {
       @if ((all() ?? []).length === 0) {
         <div class="card">
           <div class="card-body text-center text-body-secondary py-5">
@@ -334,6 +334,8 @@ export class InvestmentsComponent {
   readonly accounts = rxResource({ stream: () => this.accountRepository.getAll() });
   readonly report = keptValueOf(this.ladder);
   readonly all = keptValueOf(this.gics);
+  /** The report, when the list is there too: a list that is still on its way is not "no GICs". */
+  readonly ready = computed(() => (this.all() ? this.report() : undefined));
   /** A GIC is held in a savings or investment account. */
   readonly holdingAccounts = computed(() =>
     (this.accounts.value() ?? []).filter((account) => holdsSavings(account.type)),

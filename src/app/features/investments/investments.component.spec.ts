@@ -138,6 +138,36 @@ describe('InvestmentsComponent', () => {
     expect(root().querySelector('canvas')).toBeNull();
   });
 
+  it('does not say "No GICs yet." while the list is still on its way', async () => {
+    TestBed.configureTestingModule({
+      imports: [InvestmentsComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+    fixture = TestBed.createComponent(InvestmentsComponent);
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    TestBed.tick();
+    http.expectOne('/api/Reports/gic-ladder').flush(ladder);
+    http.expectOne('/api/Accounts').flush([]);
+    const list = http.expectOne('/api/Gics');
+    // Not whenStable: the list request is still open. A turn of the event loop lets the report arrive.
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(root().textContent).not.toContain('No GICs yet.');
+    expect(root().querySelector('app-skeleton')).not.toBeNull();
+
+    list.flush([active]);
+    await fixture.whenStable();
+    expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
+  });
+
   it('shows only the list when every GIC is matured', async () => {
     await load(empty, [matured]);
 
