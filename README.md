@@ -96,8 +96,7 @@ server's order (most severe first, then newest), with the same list as Today (`f
 - After a statement import or a new transaction from this app, it asks for a new check (`?refresh=true`).
 - When the last check was `Partial`, a short note shows above the stored items. When it `Failed`, the list shows an
   error with "Retry" (a new check). The rest of the dashboard still shows.
-- Against the finance backend alone, `/api/alerts` does not exist (404): the list does not show, and there is no
-  error.
+- When `/api/alerts` answers 404, the list does not show, and there is no error.
 
 The models are in `core/models/outputs/alert-output-dto.ts`, written by hand from the HestiaBackend contracts
 (`IAlertQueries.cs`).
@@ -180,8 +179,7 @@ merchants left in Other because no rule names them; picking a category adds the 
 ## Documents
 
 The Documents module keeps scans and photos of receipts, warranties, leases, tax slips, insurance policies and
-manuals. It needs Hestia.Api (`/api/documents`, the Documents module of HestiaBackend); the finance backend alone does
-not have it.
+manuals. It uses `/api/documents`, the Documents module of HestiaBackend.
 
 | Page   | Path              | What it shows                                                                  |
 | ------ | ----------------- | ------------------------------------------------------------------------------ |
@@ -439,27 +437,23 @@ transactions, rules, budgets and reports carry each category's name and colour, 
 
 ## Getting started
 
-Requires Node 24 (or 22.22.3+) and a backend. Choose one of the two commands:
+Requires Node 24 (or 22.22.3+) and the backend, [HestiaBackend](https://github.com/guibilar/HestiaBackend):
 
 ```bash
 npm ci
-npm start                # Hestia.Api on http://localhost:5097 (the default)
-npm run start:finance    # the finance backend (FinanceApi) alone, on http://localhost:5096
+npm start                # Hestia.Api on http://localhost:5097
 ```
 
-Both open the app on `http://localhost:4200`. `npm run start:hestia` is the same as `npm start`.
+It opens the app on `http://localhost:4200`. `npm run start:hestia` is the same as `npm start`.
 
 The app calls a relative `/api`. During development, `ng serve` forwards it to the backend with a proxy file:
 
 | Command                 | Proxy file                                           | Target                  |
 | ----------------------- | ---------------------------------------------------- | ----------------------- |
 | `npm start`             | [`proxy.conf.hestia.json`](proxy.conf.hestia.json)   | `http://localhost:5097` |
-| `npm run start:finance` | [`proxy.conf.finance.json`](proxy.conf.finance.json) | `http://localhost:5096` |
 
-Hestia.Api is the default because it is the target setup: it signs you in and forwards the finance requests, and
-Today and the module pages (for example Documents) need it. Run HestiaBackend and the finance backend for this setup.
-With the finance backend alone, the Money pages work, but Today shows "Could not load Today." and the module pages
-fail. If your backend runs on a different address, change the target in the proxy file.
+Hestia.Api signs you in and has all modules, Money included (the finance backend is now a module of the host).
+If your backend runs on a different address, change the target in the proxy file.
 
 ## Signing in
 
@@ -481,7 +475,6 @@ Transactions. A missing `scope` (an older Hestia.Api) counts as `full`. Tests si
 | ----------------------- | ----------------------------------------------- |
 | `npm start`             | Dev server, `/api` to Hestia.Api (port 5097)    |
 | `npm run start:hestia`  | The same as `npm start`                         |
-| `npm run start:finance` | Dev server, `/api` to finance only (port 5096)  |
 | `npm run build`         | Production build into `dist/`                   |
 | `npm test`              | Unit tests (Vitest in Chromium, watch mode)     |
 | `npm run test:ci`       | Unit tests once, headless Chromium              |
@@ -570,15 +563,15 @@ no template uses, so add a module or utility group there before using its classe
 The app is served at **`https://<TS_HOSTNAME>.<your-tailnet>.ts.net`** to the devices on your tailnet,
 with a certificate Tailscale issues and renews. Nothing is opened on the router or published on the LAN:
 a `tailscale` container joins your tailnet as its own machine and forwards HTTPS to nginx
-(`tailscale/serve.json`), and nginx reaches the API over the private `finance` Docker network.
+(`tailscale/serve.json`), and nginx reaches the API over the private `hestia` Docker network.
 
 One-time setup:
 
 1. In the [Tailscale admin console](https://login.tailscale.com/admin/dns), turn on **MagicDNS** and
    **HTTPS Certificates**.
 2. Under **Settings → Keys**, generate an **auth key** (a one-off key is enough).
-3. Start the backend project first (it creates the `finance` network): `docker compose up -d --build`
-   in PersonalFinanceInsightsBackend.
+3. Start the backend project first (it creates the `hestia` network): `docker compose up -d --build`
+   in HestiaBackend.
 4. Here: `cp .env.example .env`, put the key in `TS_AUTHKEY` (and pick `TS_HOSTNAME`, default `finance`),
    then `docker compose up -d --build`.
 5. On the admin console's **Machines** page, open the new machine's menu and choose **Disable key
@@ -598,19 +591,13 @@ The image is `nginxinc/nginx-unprivileged:stable-alpine`: nginx runs as uid 101,
 stable branch. The tag moves with each stable release, so rebuild now and then with
 `docker compose build --pull && docker compose up -d` to pick up nginx and Alpine fixes.
 
-nginx serves the app and proxies `/api/` to `API_UPSTREAM` (default `http://personal-finance-api:8080`,
-the API container on the `finance` network). It passes on Tailscale's `X-Forwarded-Proto: https`, so the
+nginx serves the app and proxies `/api/` to `API_UPSTREAM` (default `http://hestia-api:8080`,
+the API container of HestiaBackend on the `hestia` network). It passes on Tailscale's `X-Forwarded-Proto: https`, so the
 API marks the session cookie `Secure`, and sends HSTS on HTTPS requests.
 
-`API_UPSTREAM` can also point to the Hestia host, [HestiaBackend](https://github.com/guibilar/HestiaBackend)
-(`hestia-api`). The host proxies the finance paths to the finance API unchanged, and serves the Hestia modules.
-The app does not change. To use it:
-
-1. Start the finance backend, then HestiaBackend (`docker compose up -d` in each). Both join the `finance` network.
-2. Check the host: `curl http://localhost:5097/health/ready` answers `Healthy`.
-3. Here, add `API_UPSTREAM=http://hestia-api:8080` to `.env`, then `docker compose up -d`.
-
-To go back, remove the line from `.env` and run `docker compose up -d` again. nginx then calls the finance API directly.
+The API is the Hestia host, [HestiaBackend](https://github.com/guibilar/HestiaBackend) (`hestia-api`). It has all
+modules; the finance backend (PersonalFinanceInsightsBackend) moved into it as the Finance module. Check the host with
+`curl http://localhost:5097/health/ready`.
 
 nginx also:
 
