@@ -25,6 +25,11 @@ export function formatMonth(iso: string): string {
   });
 }
 
+/** The month of a local day: "2026-12". Not by UTC: on the evening of the last day, UTC is next month. */
+export function localMonth(day: Date): string {
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /** "170.0": the CPI with 1 decimal, as Statistics Canada shows it. */
 export function formatIndex(value: number): string {
   return value.toFixed(1);
@@ -96,6 +101,8 @@ const SHOWN_MONTHS = 24;
                 class="form-control form-control-sm"
                 type="month"
                 name="month"
+                min="1900-01"
+                [max]="thisMonth"
                 required
                 [(ngModel)]="newMonth"
               />
@@ -199,6 +206,8 @@ export class InflationDataComponent {
   readonly refreshing = signal(false);
   readonly saving = signal(false);
   readonly busy = computed(() => this.refreshing() || this.saving());
+  /** The last month that can be entered: this month, "2026-12". */
+  readonly thisMonth = localMonth(new Date());
   /** "2026-11", from the month field. */
   newMonth = '';
   newValue: number | null = null;
@@ -208,7 +217,14 @@ export class InflationDataComponent {
   protected readonly rate = formatAnnualRate;
 
   canAdd(): boolean {
-    return /^\d{4}-\d{2}$/.test(this.newMonth) && this.newValue !== null && this.newValue >= 1;
+    return (
+      /^\d{4}-\d{2}$/.test(this.newMonth) &&
+      this.newMonth >= '1900-01' &&
+      this.newMonth <= this.thisMonth &&
+      this.newValue !== null &&
+      this.newValue >= 1 &&
+      this.newValue <= 10000
+    );
   }
 
   refresh(): void {

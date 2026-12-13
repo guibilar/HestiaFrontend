@@ -9,6 +9,7 @@ import {
   formatAnnualRate,
   formatIndex,
   formatMonth,
+  localMonth,
 } from './inflation-data.component';
 
 const report = (over: Partial<InflationReport> = {}): InflationReport => ({
@@ -138,6 +139,26 @@ describe('InflationDataComponent', () => {
     expect(changed).toBe(0);
   });
 
+  it('takes a month from 1900 to this month, and a value from 1 to 10,000', async () => {
+    await load();
+    const component = fixture.componentInstance;
+    const can = (month: string, value: number | null) => {
+      component.newMonth = month;
+      component.newValue = value;
+      return component.canAdd();
+    };
+
+    expect(can(component.thisMonth, 170)).toBe(true);
+    expect(can('1900-01', 1)).toBe(true);
+    expect(can('1899-12', 170)).toBe(false);
+    expect(can('9999-01', 170)).toBe(false);
+    expect(can('2026-10', 0)).toBe(false);
+    expect(can('2026-10', 10001)).toBe(false);
+    expect(can('2026-10', null)).toBe(false);
+    expect(can('', 170)).toBe(false);
+    expect(root().querySelector('#inflation-month')!.getAttribute('max')).toBe(component.thisMonth);
+  });
+
   it('only shows the data to the read-only user', async () => {
     fixture.componentRef.setInput('canWrite', false);
     await load();
@@ -151,5 +172,6 @@ describe('InflationDataComponent', () => {
     expect(formatMonth('2026-10-01')).toBe('October 2026');
     expect([formatIndex(170), formatIndex(170.44)]).toEqual(['170.0', '170.4']);
     expect([formatAnnualRate(3), formatAnnualRate(null)]).toEqual(['3.0%', '–']);
+    expect(localMonth(new Date(2026, 11, 31, 23, 30))).toBe('2026-12');
   });
 });
