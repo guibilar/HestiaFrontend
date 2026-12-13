@@ -15,13 +15,41 @@ export function dayToTime(day: string): number {
   return Date.parse(`${day.slice(0, 10)}T00:00:00Z`);
 }
 
-/** January 1 of each year after `from` up to `to`: the ticks of the time axis. */
+/** January 1 of each year after `from` up to `to`: the ticks of the time axis of a long ladder. */
 export function yearTicks(from: number, to: number): number[] {
   const ticks: number[] = [];
   for (let year = new Date(from).getUTCFullYear() + 1; Date.UTC(year, 0, 1) <= to; year++) {
     ticks.push(Date.UTC(year, 0, 1));
   }
   return ticks;
+}
+
+const DAY_MS = 86_400_000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * The ticks of the time axis. A ladder of more than two years gets one tick a year. A shorter one would get one
+ * tick or none, so it gets the first day of a month: each month up to a year, each third month above.
+ */
+export function timeTicks(from: number, to: number): number[] {
+  if (to - from > 2 * 366 * DAY_MS) return yearTicks(from, to);
+  const step = to - from > 366 * DAY_MS ? 3 : 1;
+  const start = new Date(from);
+  const ticks: number[] = [];
+  for (let month = start.getUTCMonth() + 1; ; month++) {
+    const tick = Date.UTC(start.getUTCFullYear(), month, 1);
+    if (tick > to) break;
+    if (new Date(tick).getUTCMonth() % step === 0) ticks.push(tick);
+  }
+  return ticks;
+}
+
+/** "2027" on January 1 of a ladder with year ticks; "Jan 2027" or "Mar" with month ticks. */
+export function tickLabel(tick: number, monthly: boolean): string {
+  const date = new Date(tick);
+  if (!monthly) return String(date.getUTCFullYear());
+  const month = MONTHS[date.getUTCMonth()];
+  return date.getUTCMonth() === 0 ? `${month} ${date.getUTCFullYear()}` : month;
 }
 
 /** The labels are beside the bars: a long name must not take the room of the bars. The tooltip has the whole name. */
@@ -45,6 +73,9 @@ export function gicLadderChart(
   const today = dayToTime(asOf);
   const from = Math.min(today, ...rungs.map((r) => dayToTime(r.startDate)));
   const to = Math.max(today, ...rungs.map((r) => dayToTime(r.maturityDate)));
+  const ticks = timeTicks(from, to);
+  // Month ticks are not all on January 1.
+  const monthly = ticks.some((tick) => new Date(tick).getUTCMonth() !== 0) || ticks.length < 2;
   return {
     type: 'bar',
     data: {
@@ -93,12 +124,12 @@ export function gicLadderChart(
           border: { display: false },
           grid: { color: theme.grid, drawTicks: false },
           afterBuildTicks: (axis) => {
-            axis.ticks = yearTicks(from, to).map((value) => ({ value }));
+            axis.ticks = ticks.map((value) => ({ value }));
           },
           ticks: {
             color: theme.muted,
             padding: 8,
-            callback: (value) => String(new Date(Number(value)).getUTCFullYear()),
+            callback: (value) => tickLabel(Number(value), monthly),
           },
         },
         y: categoryAxis(theme),

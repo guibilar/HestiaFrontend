@@ -209,6 +209,36 @@ describe('InvestmentsComponent', () => {
     expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
   });
 
+  it('closes the form and loads again when the GIC that it edits is gone', async () => {
+    await load(ladder, [upcoming, active]);
+    const component = fixture.componentInstance;
+    component.editing.set(upcoming);
+
+    component.onFormSubmit({
+      accountId: 'a1',
+      issuer: 'Oaken',
+      principal: 2000,
+      rate: 5,
+      startDate: '2026-11-01',
+      maturityDate: '2027-11-01',
+      interest: GicInterest.Simple,
+      cashable: true,
+    });
+    http
+      .expectOne({ method: 'PUT', url: '/api/Gics/g2' })
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    TestBed.tick();
+
+    expect(component.editing()).toBeUndefined();
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
+      'The GIC of Oaken does not exist any more.',
+    );
+    http.expectOne('/api/Reports/gic-ladder').flush(ladder);
+    http.expectOne('/api/Gics').flush([active]);
+    await fixture.whenStable();
+    expect(root().querySelectorAll('[aria-label="GICs"] li').length).toBe(1);
+  });
+
   it('deletes a GIC after the confirmation', async () => {
     await load(ladder, [upcoming, active]);
     const component = fixture.componentInstance;
