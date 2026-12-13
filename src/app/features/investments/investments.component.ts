@@ -111,6 +111,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
           <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
             <div class="col">
               <app-stat-card
+                compact
                 label="Worth today"
                 icon="banknote"
                 [value]="format(report.totalValue)"
@@ -119,15 +120,17 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
             </div>
             <div class="col">
               <app-stat-card
+                compact
                 label="At maturity"
                 icon="trending-up"
                 [value]="format(report.totalMaturityValue)"
-                [hint]="format(report.totalInterest) + ' of interest'"
+                [hint]="format(report.totalInterest) + ' of interest in total'"
                 tone="good"
               />
             </div>
             <div class="col">
               <app-stat-card
+                compact
                 label="Average rate"
                 icon="hash"
                 [value]="rate(report.averageRate ?? 0)"
@@ -137,6 +140,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
             <div class="col">
               @if (report.nextMaturity; as next) {
                 <app-stat-card
+                  compact
                   label="Next maturity"
                   icon="calendar"
                   [value]="day(next.maturityDate)"

@@ -24,14 +24,13 @@ export function formatRate(rate: number): string {
   return `${Number(rate.toFixed(3))}%`;
 }
 
-/** "12 days", "5 months", "2 years 3 months": about how long a number of days is. */
+/** "12 days", "5 months", "1 year", "2 years 3 months": about how long a number of days is. */
 export function formatTimeLeft(days: number): string {
   if (days < 60) return `${days} ${days === 1 ? 'day' : 'days'}`;
   const months = Math.round(days / 30.4375);
-  if (months < 24) return `${months} months`;
+  if (months < 12) return `${months} months`;
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  return rest === 0
-    ? `${years} years`
-    : `${years} years ${rest} ${rest === 1 ? 'month' : 'months'}`;
+  const whole = `${years} ${years === 1 ? 'year' : 'years'}`;
+  return rest === 0 ? whole : `${whole} ${rest} ${rest === 1 ? 'month' : 'months'}`;
 }

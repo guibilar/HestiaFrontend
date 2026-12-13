@@ -106,6 +106,11 @@ describe('LadderPlannerComponent', () => {
       '1 year 4% $5,000.00 Oct 15, 2027 $5,200.00',
       '2 years 4.25% $5,000.00 Oct 15, 2028 $5,430.50',
     ]);
+
+    // A changed input makes the result wrong: it goes.
+    component.form.patchValue({ amount: 20000 });
+    await fixture.whenStable();
+    expect(root().querySelector('[aria-live]')).toBeNull();
   });
 
   it('does not ask while a rate is missing, and shows the reason of a refusal', async () => {

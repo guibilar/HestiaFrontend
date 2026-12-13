@@ -115,13 +115,13 @@ describe('InvestmentsComponent', () => {
 
     expect(Array.from(root().querySelectorAll('app-stat-card')).map(text)).toEqual([
       'Worth today $12,393.15 $12,000.00 invested',
-      'At maturity $13,661.25 $1,661.25 of interest',
+      'At maturity $13,661.25 $1,661.25 of interest in total',
       'Average rate 4.875% 2 years to maturity on average',
       'Next maturity Nov 1, 2027 Oaken · $2,085.00',
     ]);
     expect(Array.from(root().querySelectorAll('[aria-label="GICs"] li')).map(text)).toEqual([
       'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 $1,020.00 Paid $20.00 of interest',
-      'Oaken · 4.25% Not started Brokerage · Simple, paid at maturity · Nov 1, 2026 to Nov 1, 2027 · Cashable $2,000.00 $2,085.00 in 12 months',
+      'Oaken · 4.25% Not started Brokerage · Simple, paid at maturity · Nov 1, 2026 to Nov 1, 2027 · Cashable $2,000.00 $2,085.00 in 1 year',
       'EQ Bank · 5% TFSA EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 $10,393.15 $11,576.25 in 2 years 3 months',
     ]);
     // 287 of 1,096 days are over.
