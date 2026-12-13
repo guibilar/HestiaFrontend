@@ -24,7 +24,7 @@ const WHERE: Record<RegisteredPlan, string> = {
       <div class="alert alert-warning d-flex gap-2 mb-3" role="status">
         <app-icon name="alert-circle" [size]="18" class="flex-shrink-0 mt-1" />
         <div class="min-w-0">
-          <div class="fw-semibold mb-1">Above the CDIC limit</div>
+          <div class="fw-semibold mb-1">Over the CDIC limit</div>
           <ul class="list-unstyled mb-1" aria-label="Over the CDIC limit">
             @for (group of over(); track group.issuer + group.plan) {
               <li>

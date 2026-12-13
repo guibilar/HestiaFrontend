@@ -24,11 +24,11 @@ import { keptValueOf } from '../../shared/utils/resource-value';
           <select
             class="form-select form-select-sm w-auto"
             aria-label="Tax year"
-            [value]="year()"
+            [value]="shown()"
             (change)="year.set(+$any($event.target).value)"
           >
             @for (choice of years(); track choice) {
-              <option [value]="choice" [selected]="choice === year()">{{ choice }}</option>
+              <option [value]="choice" [selected]="choice === shown()">{{ choice }}</option>
             }
           </select>
         </div>
@@ -104,8 +104,12 @@ export class GicTaxComponent {
 
   /** This year by default. */
   readonly year = signal(new Date().getFullYear());
+  /** The chosen year, or this year when the GICs changed and the list has the chosen year no more. */
+  readonly shown = computed(() =>
+    this.years().includes(this.year()) ? this.year() : new Date().getFullYear(),
+  );
   readonly tax = rxResource({
-    params: () => ({ year: this.year(), version: this.version() }),
+    params: () => ({ year: this.shown(), version: this.version() }),
     stream: ({ params }) => this.repository.getTax(params.year),
   });
   readonly report = keptValueOf(this.tax);
