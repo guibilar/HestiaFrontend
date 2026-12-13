@@ -134,18 +134,25 @@ export function netWorthChart(
             <app-stat-card
               label="Net worth"
               icon="trending-up"
+              [compact]="!!report.gics"
               [value]="format(report.netWorth)"
               [hint]="change()"
               [tone]="changeTone()"
             />
           </div>
           <div class="col">
-            <app-stat-card label="Assets" icon="bank" [value]="format(report.assets)" />
+            <app-stat-card
+              label="Assets"
+              icon="bank"
+              [value]="format(report.assets)"
+              [compact]="!!report.gics"
+            />
           </div>
           <div class="col">
             <app-stat-card
               label="Owed on cards"
               icon="budgets"
+              [compact]="!!report.gics"
               [value]="format(report.liabilities)"
             />
           </div>
@@ -154,7 +161,8 @@ export function netWorthChart(
               <a [routerLink]="investmentsLink" class="stat-link">
                 <app-stat-card
                   label="In GICs"
-                  icon="trending-up"
+                  icon="wallet"
+                  compact
                   [value]="format(report.gics)"
                   hint="A part of the assets"
                 />
@@ -250,25 +258,6 @@ export function netWorthChart(
       }
     } @else {
       <app-skeleton [lines]="6" height="2rem" />
-    }
-  `,
-  styles: `
-    // A headline number that opens its page: the whole tile is the link.
-    .stat-link {
-      display: block;
-      height: 100%;
-      color: inherit;
-      text-decoration: none;
-      border-radius: var(--bs-card-border-radius);
-
-      &:hover ::ng-deep .card {
-        border-color: var(--bs-primary-border-subtle);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--bs-primary);
-        outline-offset: 2px;
-      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -326,24 +326,6 @@ export function splitLink(link: string | null): {
       background: var(--bs-secondary-bg);
       color: var(--bs-secondary-color);
     }
-
-    // A tile that opens its page: the whole tile is the link.
-    .stat-link {
-      display: block;
-      height: 100%;
-      color: inherit;
-      text-decoration: none;
-      border-radius: var(--bs-card-border-radius);
-
-      &:hover ::ng-deep .card {
-        border-color: var(--bs-primary-border-subtle);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--bs-primary);
-        outline-offset: 2px;
-      }
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

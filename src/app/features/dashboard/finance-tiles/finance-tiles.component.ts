@@ -10,6 +10,7 @@ import { StatCardComponent, StatTone } from '../../../shared/ui/stat-card/stat-c
 import { valueOf } from '../../../shared/utils/resource-value';
 import { anyMonthFinished } from '../../../shared/utils/months';
 import { GicLadderReport } from '../../../core/models/outputs/gic-output-dto';
+import { GicStatus } from '../../../core/models/enums/gic';
 import { formatCurrency, formatDay } from '../../../shared/utils/format';
 import { changeText, compared } from '../../../shared/utils/insights';
 import { moneyPath } from '../../money/money-paths';
@@ -30,32 +31,13 @@ interface Hint {
 
 /**
  * The four headline numbers of Money: spent this month, left over, net worth and budgets over their limit, on the
- * Dashboard. A fifth, the GICs, shows only when there is a GIC that is not paid out. The page loads the reports and passes them in, so it asks once for what its other cards also use.
+ * Dashboard. A fifth, the GICs, shows only when a GIC is held today. The page loads the reports and passes them in, so it asks once for what its other cards also use.
  * Today shows the same tiles from the Today API of Hestia.Api (T10); the server has a copy of these rules.
  */
 @Component({
   selector: 'app-finance-tiles',
   imports: [RouterLink, SkeletonComponent, StatCardComponent],
   templateUrl: './finance-tiles.component.html',
-  styles: `
-    // A headline number that opens its page: the whole tile is the link.
-    .stat-link {
-      display: block;
-      height: 100%;
-      color: inherit;
-      text-decoration: none;
-      border-radius: var(--bs-card-border-radius);
-
-      &:hover ::ng-deep .card {
-        border-color: var(--bs-primary-border-subtle);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--bs-primary);
-        outline-offset: 2px;
-      }
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceTilesComponent {
@@ -160,17 +142,20 @@ export class FinanceTilesComponent {
   });
 
   /**
-   * What the GICs are worth today, and the next one that matures. Null without a GIC, and when the ladder did not
+   * What the GICs held today are worth, and the next one that matures. Null without one, and when the ladder did not
    * load: most people have no GIC, so a tile that says "could not load" would be noise. The same rule as Today.
    */
   readonly gics = computed(() => {
     const resource = this.gicLadder();
     const ladder = resource ? valueOf(resource) : undefined;
-    if (!ladder || ladder.count === 0) return null;
-    const next = ladder.nextMaturity;
+    // The GICs that are held today, as the net worth counts them: not one that is not bought yet.
+    const held = (ladder?.rungs ?? []).filter((rung) => rung.status === GicStatus.Active);
+    if (held.length === 0) return null;
+    // The rungs are by maturity date.
+    const next = held[0];
     return {
-      value: ladder.totalValue,
-      hint: next ? `Next: ${next.issuer} on ${formatDay(next.maturityDate)}` : null,
+      value: held.reduce((sum, rung) => sum + rung.value, 0),
+      hint: `Next: ${next.issuer} on ${formatDay(next.maturityDate)}`,
     };
   });
 

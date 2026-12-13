@@ -13,6 +13,7 @@ import { SpendingForecastDto } from '../../core/models/outputs/insights-output-d
 import { NetWorthReportDto } from '../../core/models/outputs/net-worth-output-dto';
 import { GicLadderReport } from '../../core/models/outputs/gic-output-dto';
 import { gic } from '../investments/gic.fixture';
+import { GicStatus } from '../../core/models/enums/gic';
 import { AccountOutputDto } from '../../core/models/outputs/account-output-dto';
 import { AlertDto, AlertListDto } from '../../core/models/outputs/alert-output-dto';
 import { DataChangesService } from '../../core/data/data-changes.service';
@@ -447,9 +448,16 @@ describe('DashboardComponent', () => {
   it('shows the GICs tile only when there is a GIC, with the next one that matures', async () => {
     const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
       gicLadder: {
-        count: 2,
-        totalValue: 15393.15,
-        nextMaturity: gic({ issuer: 'EQ Bank', maturityDate: '2027-07-01' }),
+        count: 3,
+        // With the 4,000 of the one that is not bought yet: the tile leaves it out, as the net worth does.
+        totalValue: 19393.15,
+        nextMaturity: gic({ issuer: 'Short', status: GicStatus.Upcoming }),
+        rungs: [
+          gic({ id: 'g0', issuer: 'Short', value: 0, status: GicStatus.Upcoming }),
+          gic({ id: 'g1', issuer: 'EQ Bank', maturityDate: '2027-07-01', value: 10393.15 }),
+          gic({ id: 'g2', value: 5000 }),
+          gic({ id: 'g3', value: 4000, status: GicStatus.Upcoming }),
+        ],
       },
     });
 
@@ -464,8 +472,10 @@ describe('DashboardComponent', () => {
     expect(links).toContain('/money/investments');
   });
 
-  it('shows no GICs tile without a GIC', async () => {
-    const { root } = await load(currentMonth(300));
+  it('shows no GICs tile without a GIC that is held today', async () => {
+    const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
+      gicLadder: { count: 1, rungs: [gic({ status: GicStatus.Upcoming })] },
+    });
 
     expect(root.querySelectorAll('app-stat-card')).toHaveLength(4);
   });
