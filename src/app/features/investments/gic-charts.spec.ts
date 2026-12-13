@@ -55,6 +55,18 @@ describe('gic charts', () => {
     expect(title([{ dataIndex: 0 }])).toBe(issuer);
   });
 
+  it('gives a ladder of more than ten rungs a second time axis at its top', () => {
+    const many = Array.from({ length: 11 }, (_, i) => gic({ id: `g${i}` }));
+
+    const long = gicLadderChart(many, '2026-10-15', CHART_THEMES.light).options!.scales!;
+    const short = gicLadderChart(many.slice(0, 10), '2026-10-15', CHART_THEMES.light).options!
+      .scales!;
+
+    expect((long['xTop'] as { position: string }).position).toBe('top');
+    expect((long['xTop'] as { min: number }).min).toBe((long['x'] as { min: number }).min);
+    expect(short['xTop']).toBeUndefined();
+  });
+
   it('starts the axis today when every GIC starts later', () => {
     const chart = gicLadderChart([rungs[0]], '2026-10-15', CHART_THEMES.light);
 

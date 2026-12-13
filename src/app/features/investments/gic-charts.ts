@@ -54,6 +54,8 @@ export function tickLabel(tick: number, monthly: boolean): string {
 
 /** The labels are beside the bars: a long name must not take the room of the bars. The tooltip has the whole name. */
 const MAX_ISSUER_IN_LABEL = 24;
+/** Above this number of rungs, the ladder gets a second time axis at its top. */
+const MANY_RUNGS = 10;
 
 function shortIssuer(issuer: string): string {
   return issuer.length > MAX_ISSUER_IN_LABEL
@@ -76,6 +78,23 @@ export function gicLadderChart(
   const ticks = timeTicks(from, to);
   // Month ticks are not all on January 1.
   const monthly = ticks.some((tick) => new Date(tick).getUTCMonth() !== 0) || ticks.length < 2;
+  const timeAxis = (position: 'top' | 'bottom') =>
+    ({
+      position,
+      type: 'linear',
+      min: from,
+      max: to,
+      border: { display: false },
+      grid: { color: theme.grid, drawTicks: false },
+      afterBuildTicks: (axis: { ticks: { value: number }[] }) => {
+        axis.ticks = ticks.map((value) => ({ value }));
+      },
+      ticks: {
+        color: theme.muted,
+        padding: 8,
+        callback: (value: string | number) => tickLabel(Number(value), monthly),
+      },
+    }) as const;
   return {
     type: 'bar',
     data: {
@@ -117,21 +136,9 @@ export function gicLadderChart(
         },
       },
       scales: {
-        x: {
-          type: 'linear',
-          min: from,
-          max: to,
-          border: { display: false },
-          grid: { color: theme.grid, drawTicks: false },
-          afterBuildTicks: (axis) => {
-            axis.ticks = ticks.map((value) => ({ value }));
-          },
-          ticks: {
-            color: theme.muted,
-            padding: 8,
-            callback: (value) => tickLabel(Number(value), monthly),
-          },
-        },
+        x: timeAxis('bottom'),
+        // A long ladder is higher than the screen: the dates are at its top too.
+        ...(rungs.length > MANY_RUNGS ? { xTop: timeAxis('top') } : {}),
         y: categoryAxis(theme),
       },
     },

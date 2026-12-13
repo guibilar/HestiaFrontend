@@ -110,7 +110,7 @@ describe('InvestmentsComponent', () => {
   beforeEach(() => (canWrite = true));
   afterEach(() => http.verify());
 
-  it('shows the totals, the next maturity, and each GIC', async () => {
+  it('shows the totals, the next maturity, and each GIC, the matured ones last', async () => {
     await load(ladder, [matured, upcoming, active]);
 
     expect(Array.from(root().querySelectorAll('app-stat-card')).map(text)).toEqual([
@@ -120,9 +120,9 @@ describe('InvestmentsComponent', () => {
       'Next maturity Nov 1, 2027 Oaken · $2,085.00',
     ]);
     expect(Array.from(root().querySelectorAll('[aria-label="GICs"] li')).map(text)).toEqual([
-      'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 $1,020.00 Paid $20.00 of interest',
       'Oaken · 4.25% Not started Brokerage · Simple, paid at maturity · Nov 1, 2026 to Nov 1, 2027 · Cashable $2,000.00 $2,085.00 in 1 year',
       'EQ Bank · 5% TFSA EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 $10,393.15 $11,576.25 in 2 years 3 months',
+      'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 $1,020.00 Paid $20.00 of interest',
     ]);
     // 287 of 1,096 days are over.
     expect(root().querySelector('.gic-progress')!.getAttribute('aria-valuenow')).toBe('26');

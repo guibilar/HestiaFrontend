@@ -334,7 +334,17 @@ export class InvestmentsComponent {
   readonly gics = rxResource({ stream: () => this.gicRepository.getAll() });
   readonly accounts = rxResource({ stream: () => this.accountRepository.getAll() });
   readonly report = keptValueOf(this.ladder);
-  readonly all = keptValueOf(this.gics);
+  private readonly loaded = keptValueOf(this.gics);
+  /**
+   * The GICs that still run first, the next maturity at the top (the order of the API). The matured ones come last,
+   * the latest first: after some years they would otherwise fill the top of the list.
+   */
+  readonly all = computed(() => {
+    const gics = this.loaded();
+    if (!gics) return undefined;
+    const matured = gics.filter((gic) => gic.status === GicStatus.Matured).reverse();
+    return [...gics.filter((gic) => gic.status !== GicStatus.Matured), ...matured];
+  });
   /** The report, when the list is there too: a list that is still on its way is not "no GICs". */
   readonly ready = computed(() => (this.all() ? this.report() : undefined));
   /** A GIC is held in a savings or investment account. */
