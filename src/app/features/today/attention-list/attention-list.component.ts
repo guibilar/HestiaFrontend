@@ -20,6 +20,7 @@ const ICONS: Record<string, IconName> = {
   'statements-behind': 'upload',
   'price-changed': 'refresh',
   unsorted: 'tag',
+  'gic-maturing': 'bank',
   // Documents (T11) and Tasks (T19).
   expiring: 'file-text',
   expired: 'file-text',

@@ -120,6 +120,11 @@ export function itemIcon(item: CalendarItem): IconName {
       return 'file-text';
     case 'warranty-ends':
       return 'house';
+    // Money: a GIC that matures, and an interest payment of a GIC.
+    case 'gic-maturity':
+      return 'bank';
+    case 'gic-interest':
+      return 'wallet';
     default:
       return 'calendar';
   }

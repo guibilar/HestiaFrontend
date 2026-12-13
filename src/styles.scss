@@ -292,6 +292,11 @@ $accents: (
   }
 }
 
+// Lets a flex child shrink below its content, so that `text-truncate` inside it can work.
+.min-w-0 {
+  min-width: 0;
+}
+
 // A headline number (stat card) that opens its page: the whole tile is the link.
 .stat-link {
   display: block;

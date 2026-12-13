@@ -10,7 +10,7 @@ export interface CalendarItem {
   id: string;
   /** `Calendar`, `Tasks`, `People`, `Documents`, or `Home`. */
   module: string;
-  /** `event`, `task-due`, `birthday`, `reach-out`, `loan-due`, `document-expires`, `warranty-ends`. */
+  /** `event`, `task-due`, `birthday`, `reach-out`, `loan-due`, `document-expires`, `warranty-ends`, `gic-maturity`, `gic-interest`. */
   kind: string;
   title: string;
   /** A second line (the place, "Turns 40"), or null. */

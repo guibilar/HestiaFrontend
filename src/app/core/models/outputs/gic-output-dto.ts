@@ -1,4 +1,4 @@
-import { GicInterest, GicStatus } from '../enums/gic';
+import { GicEventKind, GicInterest, GicStatus } from '../enums/gic';
 import { RegisteredPlan } from '../enums/registered-plan';
 
 /** A GIC with its amounts today. */
@@ -80,4 +80,17 @@ export interface GicLadderPreview {
   averageRate: number;
   rungs: GicLadderPreviewRung[];
   years: GicLadderYear[];
+}
+
+/** A payment of the issuer of a GIC on a day: the interest of a period, or the maturity. */
+export interface GicEvent {
+  gicId: string;
+  issuer: string;
+  accountId: string;
+  accountName: string;
+  /** "2026-11-15". */
+  date: string;
+  kind: GicEventKind;
+  /** At maturity: the principal and the interest that was not paid before. */
+  amount: number;
 }
