@@ -234,6 +234,11 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                     }
                   </div>
                   <div class="small text-body-secondary">{{ describe(gic) }}</div>
+                  @if (gic.note) {
+                    <div class="gic-note small text-body-secondary" [title]="gic.note">
+                      {{ gic.note }}
+                    </div>
+                  }
                   @if (gic.status === Status.Active) {
                     <div
                       class="progress gic-progress mt-1"
@@ -247,7 +252,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                     </div>
                   }
                 </div>
-                <div class="gic-amounts text-end">
+                <div class="gic-amounts text-end flex-shrink-0">
                   <div class="fw-semibold">{{ gic.value | money }}</div>
                   <div class="small text-body-secondary">{{ outcome(gic) }}</div>
                 </div>
@@ -397,14 +402,13 @@ export class InvestmentsComponent {
     return formatTimeLeft(days);
   }
 
-  /** "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable". */
+  /** "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable". The note has its own line. */
   describe(gic: GicOutputDto): string {
     return [
       gic.accountName,
       GIC_INTEREST_LABELS[gic.interest],
       `${formatDay(gic.startDate)} to ${formatDay(gic.maturityDate)}`,
       ...(gic.cashable ? ['Cashable'] : []),
-      ...(gic.note ? [gic.note] : []),
     ].join(' · ');
   }
 

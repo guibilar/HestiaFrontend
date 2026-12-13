@@ -35,6 +35,16 @@
   }
 }
 
+// A note can be 500 characters: two lines of it show, and the tooltip has all of it.
+.gic-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 // The part of the term that is over.
 .gic-progress {
   height: 0.25rem;
