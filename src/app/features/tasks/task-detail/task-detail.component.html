@@ -195,6 +195,21 @@
                       </span>
                     </a>
                     <span class="text-nowrap fw-medium">{{ tx.amount | money }}</span>
+                  } @else if (view.gic; as gic) {
+                    <app-icon name="bank" [size]="16" class="text-body-secondary" />
+                    <a class="flex-grow-1 min-w-0 link-target" routerLink="/money/investments">
+                      <span class="d-block text-truncate fw-medium"
+                        >{{ gic.issuer }} GIC · {{ gic.rate }}%</span
+                      >
+                      <span class="d-block small text-body-secondary">
+                        Matures on {{ day(gic.maturityDate) }} · {{ gic.accountName }}
+                      </span>
+                    </a>
+                    <span class="text-nowrap fw-medium">{{ gic.maturityValue | money }}</span>
+                  } @else if (view.link.kind === 'Money.Gic' && view.gic === null) {
+                    <span class="flex-grow-1 text-body-secondary small"
+                      >A GIC that Money does not know any more</span
+                    >
                   } @else if (view.link.kind === 'Money.Gic') {
                     <app-icon name="bank" [size]="16" class="text-body-secondary" />
                     <a class="flex-grow-1 min-w-0 link-target" routerLink="/money/investments">

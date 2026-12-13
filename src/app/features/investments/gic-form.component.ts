@@ -164,7 +164,13 @@ export function wholeYears(start: string, maturity: string): number | null {
               [class.is-invalid]="form.controls.rate.invalid && form.controls.rate.touched"
             />
             <span class="input-group-text">%</span>
-            <div class="invalid-feedback">From 0 to 30, at most 3 decimals.</div>
+            <div class="invalid-feedback">
+              @if (form.controls.rate.hasError('required')) {
+                Enter the rate.
+              } @else {
+                From 0 to 30, at most 3 decimals.
+              }
+            </div>
           </div>
         </div>
       </div>

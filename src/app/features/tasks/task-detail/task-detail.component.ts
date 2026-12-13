@@ -6,6 +6,7 @@ import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DocumentRepository } from '../../../core/api/document-repository';
 import { TaskRepository } from '../../../core/api/task-repository';
+import { GicRepository } from '../../../core/api/gic-repository';
 import { TransactionRepository } from '../../../core/api/transaction-repository';
 import { DataChangesService } from '../../../core/data/data-changes.service';
 import { TaskCountsService } from '../../../core/data/task-counts.service';
@@ -20,6 +21,7 @@ import {
 import { TaskLinkInputDto } from '../../../core/models/inputs/task-input-dto';
 import { HOME_ITEM_LINK } from '../../../core/models/outputs/home-output-dto';
 import { PEOPLE_PERSON_LINK } from '../../../core/models/outputs/people-output-dto';
+import { GicOutputDto } from '../../../core/models/outputs/gic-output-dto';
 import { TransactionOutputDto } from '../../../core/models/outputs/transaction-output-dto';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
@@ -48,6 +50,8 @@ export interface TaskLinkView {
   link: TaskLinkDto;
   document?: DocumentSummaryDto | null;
   transaction?: TransactionOutputDto | null;
+  /** A GIC (Money.Gic): null when Money does not have it any more. */
+  gic?: GicOutputDto | null;
 }
 
 /**
@@ -77,6 +81,7 @@ export class TaskDetailComponent {
   private readonly repository = inject(TaskRepository);
   private readonly documents = inject(DocumentRepository);
   private readonly transactions = inject(TransactionRepository);
+  private readonly gicRepository = inject(GicRepository);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly dataChanges = inject(DataChangesService);
@@ -255,6 +260,7 @@ export class TaskDetailComponent {
     if (view.document) return `“${view.document.title}”`;
     const t = view.transaction;
     if (t) return `“${t.description}”, ${formatDay(t.date)}`;
+    if (view.gic) return `the GIC of ${view.gic.issuer}`;
     if (view.link.kind === GIC_LINK) return 'this GIC';
     return view.link.kind === DOCUMENT_LINK ? 'this document' : 'this item';
   }
@@ -289,6 +295,16 @@ export class TaskDetailComponent {
         switchMap((found) => (found ? of(found) : this.transactions.find(link.targetId, true))),
         map((transaction): TaskLinkView => ({ link, transaction })),
         catchError(() => of<TaskLinkView>({ link, transaction: null })),
+      );
+    }
+    if (link.kind === GIC_LINK) {
+      return this.gicRepository.getAll().pipe(
+        map((gics): TaskLinkView => ({
+          link,
+          gic: gics.find((gic) => gic.id === link.targetId) ?? null,
+        })),
+        // Not loaded: the link shows without the name of the GIC.
+        catchError(() => of<TaskLinkView>({ link })),
       );
     }
     return of<TaskLinkView>({ link });

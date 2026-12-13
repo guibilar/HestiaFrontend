@@ -221,6 +221,10 @@ describe('GicFormComponent', () => {
     component.onSubmit();
     expect(submitted).toEqual([]);
     expect(component.form.controls.rate.hasError('required')).toBe(true);
+    fixture.detectChanges();
+    expect(root().querySelector('#gic-rate ~ .invalid-feedback')!.textContent!.trim()).toBe(
+      'Enter the rate.',
+    );
 
     component.form.controls.rate.setValue(4.1);
     component.onSubmit();

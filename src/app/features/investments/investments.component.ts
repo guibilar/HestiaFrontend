@@ -294,7 +294,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                           class="d-inline-flex align-items-center gap-1"
                           [routerLink]="['/tasks', reminder.id]"
                           [attr.aria-label]="
-                            'The reminder for the GIC of ' + gic.issuer + ', ' + due(reminder)
+                            'Reminder ' + due(reminder) + ' for the GIC of ' + gic.issuer
                           "
                         >
                           <app-icon name="bell" [size]="14" /> Reminder {{ due(reminder) }}
@@ -303,7 +303,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                         <button
                           type="button"
                           class="btn btn-link btn-sm p-0"
-                          [attr.aria-label]="'Add a reminder for the GIC of ' + gic.issuer"
+                          [attr.aria-label]="'Remind me about the GIC of ' + gic.issuer"
                           [disabled]="reminding() === gic.id"
                           (click)="remind(gic)"
                         >
