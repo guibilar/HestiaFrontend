@@ -50,6 +50,7 @@ const TILE_ICONS: Record<string, IconName> = {
   'left-over': 'wallet',
   'net-worth': 'trending-up',
   budgets: 'budgets',
+  gics: 'bank',
 };
 
 const TONES: Record<TodaySeverity, StatTone> = {

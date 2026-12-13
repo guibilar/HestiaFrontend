@@ -3232,6 +3232,9 @@ export interface components {
       /** Format: date-time */
       balanceDate?: null | string;
       movedSince?: boolean;
+      /** Format: double */
+      gics?: null | number | string;
+      gicsInBalance?: boolean;
       isLiability?: boolean;
     };
     NetWorthMonth: {
@@ -3254,6 +3257,8 @@ export interface components {
       liabilities?: number | string;
       /** Format: double */
       netWorth?: number | string;
+      /** Format: double */
+      gics?: number | string;
       accounts?: components['schemas']['NetWorthAccount'][];
       months?: components['schemas']['NetWorthMonth'][];
     };

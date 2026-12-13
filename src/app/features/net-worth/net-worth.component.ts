@@ -35,6 +35,7 @@ import {
 } from '../../shared/charts/chart-theme';
 import { formatCurrency } from '../../shared/utils/format';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { moneyPath } from '../money/money-paths';
 
 Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
 
@@ -123,7 +124,12 @@ export function netWorthChart(
           </div>
         </div>
       } @else {
-        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+        <div
+          class="row row-cols-1 g-3 mb-3"
+          [class.row-cols-sm-3]="!report.gics"
+          [class.row-cols-sm-2]="report.gics"
+          [class.row-cols-xl-4]="report.gics"
+        >
           <div class="col">
             <app-stat-card
               label="Net worth"
@@ -143,6 +149,18 @@ export function netWorthChart(
               [value]="format(report.liabilities)"
             />
           </div>
+          @if (report.gics) {
+            <div class="col">
+              <a [routerLink]="investmentsLink" class="stat-link">
+                <app-stat-card
+                  label="In GICs"
+                  icon="trending-up"
+                  [value]="format(report.gics)"
+                  hint="A part of the assets"
+                />
+              </a>
+            </div>
+          }
         </div>
 
         @if (report.months.length > 1) {
@@ -192,6 +210,14 @@ export function netWorthChart(
                 <div class="flex-grow-1 min-w-0">
                   <div class="fw-medium text-truncate">{{ account.name }}</div>
                   <div class="small text-body-secondary">{{ describe(account) }}</div>
+                  @if (gicsOf(account); as gics) {
+                    @if (account.balanceDate !== null) {
+                      <div class="small text-body-secondary">
+                        {{ account.gicsInBalance ? 'Of which' : 'With' }}
+                        {{ gics | money }} in GICs
+                      </div>
+                    }
+                  }
                 </div>
                 @if (account.balance !== null) {
                   <div class="text-end">
@@ -203,11 +229,16 @@ export function netWorthChart(
                         {{ account.isLiability ? '−' : '' }}{{ account.balance | money }}
                       </div>
                     }
-                    <div class="small text-body-secondary">
-                      {{ account.movedSince ? 'Entered' : 'As of' }}
-                      {{ account.balanceDate | date: 'MMM d, y' : 'UTC'
-                      }}{{ account.movedSince ? ', moved since' : '' }}
-                    </div>
+                    @if (account.balanceDate !== null) {
+                      <div class="small text-body-secondary">
+                        {{ account.movedSince ? 'Entered' : 'As of' }}
+                        {{ account.balanceDate | date: 'MMM d, y' : 'UTC'
+                        }}{{ account.movedSince ? ', moved since' : '' }}
+                      </div>
+                    } @else {
+                      <!-- No balance entered: the value is the GICs of the account. -->
+                      <div class="small text-body-secondary">Its GICs today</div>
+                    }
                   </div>
                 } @else {
                   <a routerLink="/money/accounts" class="small text-nowrap">Add its balance</a>
@@ -221,9 +252,30 @@ export function netWorthChart(
       <app-skeleton [lines]="6" height="2rem" />
     }
   `,
+  styles: `
+    // A headline number that opens its page: the whole tile is the link.
+    .stat-link {
+      display: block;
+      height: 100%;
+      color: inherit;
+      text-decoration: none;
+      border-radius: var(--bs-card-border-radius);
+
+      &:hover ::ng-deep .card {
+        border-color: var(--bs-primary-border-subtle);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--bs-primary);
+        outline-offset: 2px;
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NetWorthComponent {
+  protected readonly investmentsLink = moneyPath('investments');
+
   private readonly reports = inject(ReportsRepository);
   private readonly theme = inject(ThemeService);
 
@@ -262,6 +314,11 @@ export class NetWorthComponent {
 
   format(amount: number): string {
     return formatCurrency(amount);
+  }
+
+  /** The value of the GICs of an account, or null: it holds none, or the server is an older one. */
+  gicsOf(account: NetWorthAccountDto): number | null {
+    return account.gics ?? null;
   }
 
   describe(account: NetWorthAccountDto): string {
