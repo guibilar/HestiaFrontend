@@ -359,6 +359,726 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All accounts, by kind (chequing, savings, credit card, investment) then name. */
+    get: operations['ListAccounts'];
+    put?: never;
+    /** Adds an account. A name that exists gets 409. */
+    post: operations['AddAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Accounts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Renames the account, corrects its statement format, or sets its plan and room; its kind can't change. */
+    put: operations['UpdateAccount'];
+    post?: never;
+    /** Deletes an account without transactions (and its balances); one with transactions (deleted ones included) gives 409. */
+    delete: operations['DeleteAccount'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Accounts/{id}/Balances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The balances entered for the account, newest first. */
+    get: operations['ListAccountBalances'];
+    put?: never;
+    /** Its balance at the end of a day, replacing one entered for that day before. */
+    post: operations['SetAccountBalance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Accounts/{id}/Balances/{balanceId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Deletes one balance of the account. */
+    delete: operations['DeleteAccountBalance'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Budget': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Adds a budget. */
+    post: operations['AddBudget'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Budget/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One budget, with what was spent against it. */
+    get: operations['GetBudget'];
+    /** Changes a budget (all its details). */
+    put: operations['UpdateBudget'];
+    post?: never;
+    /** Deletes a budget. */
+    delete: operations['DeleteBudget'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Budget/Filter': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A page of budgets that match the criteria (all optional). The body can be empty. */
+    post: operations['FilterBudgets'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All categories, by name, with how many transactions and rules use each. */
+    get: operations['ListCategories'];
+    put?: never;
+    /** Adds a category. A name that exists gets 409. */
+    post: operations['AddCategory'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Categories/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Renames and/or recolours the category; everything using it follows. */
+    put: operations['UpdateCategory'];
+    post?: never;
+    /**
+     * Deletes the category after moving its transactions and rules to another one.
+     * @description The transactions (deleted ones included) and the rules move to moveTo, or to Other when it is omitted. Budgets that counted the category stop counting it. The built-in categories (Other, Rent) give 409.
+     */
+    delete: operations['DeleteCategory'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/CategoryRules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * All category rules, in the order they are checked.
+     * @description The first rule (by position) whose keyword the description contains decides the category. A change affects later imports; POST /api/Transaction/ApplyRules applies it to stored transactions.
+     */
+    get: operations['ListCategoryRules'];
+    put?: never;
+    /** Adds a category rule, at a position or at the end. A keyword that exists gets 409. */
+    post: operations['AddCategoryRule'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/CategoryRules/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes the keyword and the category of a rule. */
+    put: operations['UpdateCategoryRule'];
+    post?: never;
+    /** Deletes a category rule. */
+    delete: operations['DeleteCategoryRule'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/CategoryRules/{id}/Move': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Moves a rule to another position; returns all rules in their new order. */
+    post: operations['MoveCategoryRule'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/CategoryRules/Preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** How many stored transactions would change category if this rule were added first and the rules re-applied. */
+    post: operations['PreviewCategoryRule'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/FlowRules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * All flow rules, by keyword.
+     * @description The rule with the longest keyword that the description contains decides the flow (spending, refund, income, transfer, ignored). A change affects later imports; POST /api/Transaction/ApplyRules applies it to stored transactions.
+     */
+    get: operations['ListFlowRules'];
+    put?: never;
+    /** Adds a flow rule. A keyword that exists gets 409. */
+    post: operations['AddFlowRule'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/FlowRules/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes the keyword and the flow of a rule. */
+    put: operations['UpdateFlowRule'];
+    post?: never;
+    /** Deletes a flow rule. */
+    delete: operations['DeleteFlowRule'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Gics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All GICs, matured ones included, by maturity date, with their value and interest today. */
+    get: operations['ListGics'];
+    put?: never;
+    /** Adds a GIC to a savings or investment account. */
+    post: operations['AddGic'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Gics/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replaces the terms of a GIC. */
+    put: operations['UpdateGic'];
+    post?: never;
+    /** Deletes a GIC. */
+    delete: operations['DeleteGic'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Gics/ladder-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A ladder to try before buying: one amount split equally over the rungs. Nothing is stored. */
+    post: operations['PreviewGicLadder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/recurring': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Payments that come again and again (subscriptions, bills, rent): what they cost, when the next is due, price changes. */
+    get: operations['GetRecurringReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/forecast': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Where this month's spending is heading, the recurring payments still due, and each monthly and yearly budget. */
+    get: operations['GetSpendingForecast'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/uncategorised': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Merchants whose spending is left in Other because no rule names them, each with a keyword for a rule. */
+    get: operations['GetUncategorisedReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/review': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A month (year and month) or a year (year alone) looked back on, against the one before; the last complete month without either. */
+    get: operations['GetReviewReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/monthly-categorized-graph': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The spending of each month, by category. */
+    get: operations['GetMonthlyCategorizedGraph'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/current-month-categorized-graph': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The spending of the current month, by category. */
+    get: operations['GetCurrentMonthCategorizedGraph'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/breakdown': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Totals for the transactions that the list's criteria pick, and how they spread over periods.
+     * @description The periods are weeks, months, quarters or years (running totals included), with the merchants the spending went to.
+     */
+    post: operations['GetTransactionBreakdown'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/merchants': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A page of the merchants the list's criteria spent at, largest first: the breakdown's top ones, and the rest. */
+    post: operations['ListMerchantTotals'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/cash-flow': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Income, spending, what was left over and how the savings accounts changed, per month of the current year. */
+    get: operations['GetCashFlowReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/gic-ladder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The GICs that are not matured, by maturity date, with the totals and what matures in each year. */
+    get: operations['GetGicLadder'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/net-worth': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What every account holds or owes today and at the end of each of the last twelve months, and the total. */
+    get: operations['GetNetWorthReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Tags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All tags, by name, with how many transactions have each. */
+    get: operations['ListTags'];
+    put?: never;
+    /** Adds a tag. A name that exists (ignoring case) gets 409. */
+    post: operations['AddTag'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Tags/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Renames it; every transaction with it follows. */
+    put: operations['RenameTag'];
+    post?: never;
+    /** Deletes it; its transactions just lose it. */
+    delete: operations['DeleteTag'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Adds a transaction by hand. One that looks like a stored transaction gets 409, unless allowDuplicate is set. */
+    post: operations['AddTransaction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/Import': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Imports a statement file into an account. Importing an overlapping statement again only adds new rows.
+     * @description multipart/form-data with the fields: file (the statement, 5 MB at most), accountId, and confirmed (true or false). A file that doesn't look like the account's is refused with 409 (code "account-mismatch") unless confirmed is true.
+     */
+    post: operations['ImportStatement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/Filter': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A page of transactions that match the criteria (all optional). The body can be empty. */
+    post: operations['FilterTransactions'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Corrects a transaction's description, category, flow, note and tags.
+     * @description A changed category or flow is then locked against rule changes.
+     */
+    put: operations['UpdateTransaction'];
+    post?: never;
+    /**
+     * Deletes a transaction from lists, reports and budgets.
+     * @description It is kept hidden rather than removed, so importing a statement that contains it again doesn't add it back. Restore undoes it.
+     */
+    delete: operations['DeleteTransaction'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/ApplyRules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Re-applies the current category and flow rules to stored transactions. */
+    post: operations['ApplyTransactionRules'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/{id}/Restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Brings back a deleted (hidden) transaction. */
+    post: operations['RestoreTransaction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/Bulk': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sets a category, a flow, a budget or a tag on many transactions at once (up to 500).
+     * @description A flow that doesn't fit a transaction's direction leaves that one's as it is; the notes say how many.
+     */
+    post: operations['BulkUpdateTransactions'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/LinkTransaction': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Counts a transaction towards a budget. */
+    post: operations['LinkTransactionToBudget'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/UnlinkTransaction/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Stops counting a transaction towards its budget. */
+    post: operations['UnlinkTransactionFromBudget'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/home/summary': {
     parameters: {
       query?: never;
@@ -1439,6 +2159,66 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AccountBalanceInputDto: {
+      /** Format: date */
+      date: null | string;
+      /** Format: double */
+      amount: null | number | string;
+    };
+    AccountBalanceOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      /** Format: date-time */
+      date?: string;
+      /** Format: double */
+      amount?: number | string;
+    };
+    AccountInputDto: {
+      type: null | components['schemas']['AccountType'];
+      name: string;
+      format?: null | components['schemas']['StatementFormat'];
+      plan?: null | components['schemas']['RegisteredPlan'];
+      /** Format: double */
+      contributionRoom?: null | number | string;
+      /** Format: int32 */
+      contributionRoomYear?: null | number | string;
+    };
+    AccountOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      type?: components['schemas']['AccountType'];
+      format?: components['schemas']['StatementFormat'];
+      /** Format: int32 */
+      transactionCount?: number | string;
+      /** Format: date-time */
+      lastTransactionDate?: null | string;
+      /** Format: date-time */
+      lastImportedAt?: null | string;
+      plan?: components['schemas']['RegisteredPlan'];
+      /** Format: double */
+      contributionRoom?: null | number | string;
+      /** Format: int32 */
+      contributionRoomYear?: null | number | string;
+      /** Format: double */
+      depositedThisYear?: number | string;
+      /** Format: double */
+      withdrawnThisYear?: number | string;
+      /** Format: double */
+      roomLeft?: null | number | string;
+      balance?: null | components['schemas']['AccountBalanceOutputDto'];
+    };
+    /** @enum {unknown} */
+    AccountType: 'Chequing' | 'Savings' | 'CreditCard' | 'Investment';
+    AccountUpdateDto: {
+      name: string;
+      format?: null | components['schemas']['StatementFormat'];
+      plan?: null | components['schemas']['RegisteredPlan'];
+      /** Format: double */
+      contributionRoom?: null | number | string;
+      /** Format: int32 */
+      contributionRoomYear?: null | number | string;
+    };
     AlertDto: {
       id: string;
       /** Format: uuid */
@@ -1491,6 +2271,99 @@ export interface components {
       day: number | string;
       /** Format: int32 */
       year?: null | number | string;
+    };
+    /** @enum {unknown} */
+    BreakdownInterval: 'Week' | 'Month' | 'Quarter' | 'Year';
+    BreakdownPeriod: {
+      /** Format: date-time */
+      start?: string;
+      /** Format: date-time */
+      end?: string;
+      label?: string;
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      spending?: number | string;
+      /** Format: double */
+      income?: number | string;
+      /** Format: double */
+      cumulativeSpending?: number | string;
+      /** Format: double */
+      cumulativeIncome?: number | string;
+    };
+    BudgetFilterDto: {
+      name?: null | string;
+      description?: null | string;
+      status?: null | components['schemas']['Status'];
+      /** Format: int32 */
+      page?: number | string;
+      /** Format: int32 */
+      pageSize?: number | string;
+    };
+    BudgetForecast: {
+      /** Format: uuid */
+      budgetId?: string;
+      name?: string;
+      period?: components['schemas']['BudgetPeriod'];
+      /** Format: double */
+      amount?: number | string;
+      /** Format: double */
+      spent?: number | string;
+      /** Format: double */
+      projected?: number | string;
+      /** Format: double */
+      projectedPercentage?: number | string;
+    };
+    BudgetInputDto: {
+      name: string;
+      description: string;
+      status?: components['schemas']['Status'];
+      /** Format: double */
+      amount?: number | string;
+      period?: components['schemas']['BudgetPeriod'];
+      /** Format: date-time */
+      startDate?: unknown;
+      /** Format: date-time */
+      endDate?: unknown;
+      categoryIds?: string[];
+      merchant?: null | string;
+    };
+    BudgetOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      description: string;
+      status?: components['schemas']['Status'];
+      period?: components['schemas']['BudgetPeriod'];
+      /** Format: date-time */
+      startDate?: null | string;
+      /** Format: date-time */
+      endDate?: null | string;
+      merchant?: null | string;
+      categories?: components['schemas']['CategoryReferenceDto'][];
+      /** Format: double */
+      totalAmount?: number | string;
+      /** Format: double */
+      totalRemaining?: number | string;
+      /** Format: double */
+      totalSpent?: number | string;
+      /** Format: double */
+      percentageUsed?: number | string;
+    };
+    /** @enum {unknown} */
+    BudgetPeriod: 'Total' | 'Monthly' | 'Yearly' | 'Custom';
+    BudgetReferenceDto: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      status?: components['schemas']['Status'];
+    };
+    BulkUpdateResultDto: {
+      /** Format: int32 */
+      updated?: number | string;
+      /** Format: int32 */
+      skipped?: number | string;
+      notes?: string[];
     };
     CalendarDto: {
       /** Format: date */
@@ -1613,10 +2486,93 @@ export interface components {
       /** Format: date */
       date: null | string;
     };
+    CashFlowMonth: {
+      month?: string;
+      /** Format: double */
+      income?: number | string;
+      /** Format: double */
+      spending?: number | string;
+      /** Format: double */
+      net?: number | string;
+      /** Format: double */
+      savingsChange?: number | string;
+    };
+    CashFlowReport: {
+      months?: components['schemas']['CashFlowMonth'][];
+      /** Format: double */
+      averageMonthlyIncome?: number | string;
+      /** Format: double */
+      averageMonthlySpending?: number | string;
+      /** Format: double */
+      averageMonthlyNet?: number | string;
+      /** Format: double */
+      averageMonthlySavingsChange?: number | string;
+      /** Format: int32 */
+      averagedMonths?: number | string;
+      averagesIncludeCurrentMonth?: boolean;
+    };
     CategoryCountDto: {
       name: string;
       /** Format: int32 */
       count: number | string;
+    };
+    CategoryInputDto: {
+      name: string;
+      color: string;
+    };
+    CategoryOutputDto: {
+      /** Format: int32 */
+      transactionCount?: number | string;
+      /** Format: int32 */
+      ruleCount?: number | string;
+      isFallback?: boolean;
+      builtInReason?: null | string;
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      color: string;
+    };
+    CategoryReferenceDto: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      color: string;
+    };
+    CategoryRuleInputDto: {
+      /** Format: int32 */
+      position?: null | number | string;
+      keyword: string;
+      /** Format: uuid */
+      categoryId: null | string;
+    };
+    CategoryRuleMoveDto: {
+      /** Format: int32 */
+      position: null | number | string;
+    };
+    CategoryRuleOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      keyword: string;
+      category: components['schemas']['CategoryReferenceDto'];
+      /** Format: int32 */
+      position?: number | string;
+    };
+    CategoryRulePreviewDto: {
+      /** Format: int32 */
+      count?: number | string;
+      examples?: string[];
+    };
+    CategoryRulePreviewInputDto: {
+      /** Format: uuid */
+      excludeTransactionId?: null | string;
+      keyword: string;
+      /** Format: uuid */
+      categoryId: null | string;
+    };
+    CategoryRuleUpdateDto: {
+      keyword: string;
+      /** Format: uuid */
+      categoryId: null | string;
     };
     ChangePasswordRequest: {
       currentPassword: null | string;
@@ -1778,6 +2734,157 @@ export interface components {
       files: components['schemas']['DocumentFileDto'][];
       links: components['schemas']['DocumentLinkDto'][];
     };
+    /** @enum {unknown} */
+    Flow: 'Spending' | 'Refund' | 'Income' | 'Transfer' | 'Ignored';
+    FlowRuleInputDto: {
+      keyword: string;
+      flow: null | components['schemas']['Flow'];
+    };
+    FlowRuleOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      keyword: string;
+      flow?: components['schemas']['Flow'];
+    };
+    GicInputDto: {
+      /** Format: uuid */
+      accountId: null | string;
+      issuer: string;
+      /** Format: double */
+      principal: null | number | string;
+      /** Format: double */
+      rate: null | number | string;
+      /** Format: date */
+      startDate: null | string;
+      /** Format: date */
+      maturityDate: null | string;
+      interest?: null | components['schemas']['GicInterest'];
+      cashable?: boolean;
+      note?: null | string;
+    };
+    /** @enum {unknown} */
+    GicInterest:
+      | 'Simple'
+      | 'CompoundAnnually'
+      | 'CompoundSemiAnnually'
+      | 'CompoundMonthly'
+      | 'PaidMonthly'
+      | 'PaidAnnually';
+    GicLadderPreview: {
+      /** Format: date */
+      startDate?: string;
+      interest?: components['schemas']['GicInterest'];
+      /** Format: double */
+      amount?: number | string;
+      /** Format: double */
+      totalMaturityValue?: number | string;
+      /** Format: double */
+      totalInterest?: number | string;
+      /** Format: double */
+      averageRate?: number | string;
+      rungs?: components['schemas']['GicLadderPreviewRung'][];
+      years?: components['schemas']['GicLadderYear'][];
+    };
+    GicLadderPreviewInputDto: {
+      /** Format: double */
+      amount: null | number | string;
+      /** Format: date */
+      startDate?: null | string;
+      interest?: null | components['schemas']['GicInterest'];
+      rungs: components['schemas']['GicLadderRungInputDto'][];
+    };
+    GicLadderPreviewRung: {
+      /** Format: int32 */
+      years?: number | string;
+      /** Format: double */
+      rate?: number | string;
+      /** Format: double */
+      principal?: number | string;
+      /** Format: date */
+      maturityDate?: string;
+      /** Format: double */
+      maturityValue?: number | string;
+      /** Format: double */
+      totalInterest?: number | string;
+      /** Format: double */
+      annualYield?: number | string;
+    };
+    GicLadderReport: {
+      /** Format: date */
+      asOf?: string;
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      totalPrincipal?: number | string;
+      /** Format: double */
+      totalValue?: number | string;
+      /** Format: double */
+      totalMaturityValue?: number | string;
+      /** Format: double */
+      totalInterest?: number | string;
+      /** Format: double */
+      averageRate?: null | number | string;
+      /** Format: int32 */
+      averageDaysToMaturity?: null | number | string;
+      nextMaturity?: null | components['schemas']['GicOutputDto'];
+      rungs?: components['schemas']['GicOutputDto'][];
+      years?: components['schemas']['GicLadderYear'][];
+    };
+    GicLadderRungInputDto: {
+      /** Format: int32 */
+      years: null | number | string;
+      /** Format: double */
+      rate: null | number | string;
+    };
+    GicLadderYear: {
+      /** Format: int32 */
+      year?: number | string;
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      principal?: number | string;
+      /** Format: double */
+      maturityValue?: number | string;
+    };
+    GicOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      /** Format: uuid */
+      accountId?: string;
+      accountName?: string;
+      plan?: components['schemas']['RegisteredPlan'];
+      issuer?: string;
+      /** Format: double */
+      principal?: number | string;
+      /** Format: double */
+      rate?: number | string;
+      /** Format: date */
+      startDate?: string;
+      /** Format: date */
+      maturityDate?: string;
+      interest?: components['schemas']['GicInterest'];
+      cashable?: boolean;
+      note?: null | string;
+      status?: components['schemas']['GicStatus'];
+      /** Format: int32 */
+      termDays?: number | string;
+      /** Format: int32 */
+      daysToMaturity?: number | string;
+      /** Format: double */
+      value?: number | string;
+      /** Format: double */
+      interestEarned?: number | string;
+      /** Format: double */
+      interestPaidOut?: number | string;
+      /** Format: double */
+      maturityValue?: number | string;
+      /** Format: double */
+      totalInterest?: number | string;
+      /** Format: double */
+      annualYield?: number | string;
+    };
+    /** @enum {unknown} */
+    GicStatus: 'Upcoming' | 'Active' | 'Matured';
     GiftIdeaDto: {
       /** Format: uuid */
       id: string;
@@ -1817,6 +2924,29 @@ export interface components {
       rooms: components['schemas']['RoomCountDto'][];
       /** Format: int32 */
       warrantiesEnding: number | string;
+    };
+    HttpValidationProblemDetails: {
+      type?: null | string;
+      title?: null | string;
+      /** Format: int32 */
+      status?: null | number | string;
+      detail?: null | string;
+      instance?: null | string;
+      errors?: {
+        [key: string]: string[];
+      };
+    };
+    ImportResultDto: {
+      /** Format: int32 */
+      read?: number | string;
+      /** Format: int32 */
+      added?: number | string;
+      /** Format: int32 */
+      skipped?: number | string;
+      /** Format: double */
+      balance?: null | number | string;
+      /** Format: date-time */
+      balanceDate?: null | string;
     };
     InboxDoneRequest: {
       sortedTo?: null | string;
@@ -2047,12 +3177,105 @@ export interface components {
       itemName: string;
       roomName: null | string;
     };
+    MerchantsInputDto: {
+      /** Format: int32 */
+      page?: number | string;
+      /** Format: int32 */
+      pageSize?: number | string;
+      description?: null | string;
+      /** Format: uuid */
+      categoryId?: null | string;
+      /** Format: uuid */
+      accountId?: null | string;
+      /** Format: uuid */
+      tagId?: null | string;
+      flow?: null | components['schemas']['Flow'];
+      /** Format: date-time */
+      startDate?: unknown;
+      /** Format: date-time */
+      endDate?: unknown;
+    };
+    MerchantTotal: {
+      name?: string;
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      spending?: number | string;
+    };
+    MonthDataPoint: {
+      month?: string;
+      categoryValues?: {
+        [key: string]: number | string;
+      };
+      /** Format: double */
+      total?: number | string;
+    };
+    MonthlyCategorizedGraphData: {
+      categories?: components['schemas']['CategoryReferenceDto'][];
+      monthlyData?: components['schemas']['MonthDataPoint'][];
+      /** Format: double */
+      averageMonthlyTotal?: number | string;
+      /** Format: int32 */
+      averagedMonths?: number | string;
+      averageIncludesCurrentMonth?: boolean;
+      /** Format: double */
+      previousMonthToDateTotal?: null | number | string;
+    };
+    NetWorthAccount: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      type?: components['schemas']['AccountType'];
+      plan?: components['schemas']['RegisteredPlan'];
+      /** Format: double */
+      balance?: null | number | string;
+      /** Format: date-time */
+      balanceDate?: null | string;
+      movedSince?: boolean;
+      isLiability?: boolean;
+    };
+    NetWorthMonth: {
+      month: string;
+      /** Format: date-time */
+      date?: string;
+      /** Format: double */
+      assets?: number | string;
+      /** Format: double */
+      liabilities?: number | string;
+      /** Format: double */
+      netWorth?: number | string;
+      /** Format: int32 */
+      accountsCounted?: number | string;
+    };
+    NetWorthReport: {
+      /** Format: double */
+      assets?: number | string;
+      /** Format: double */
+      liabilities?: number | string;
+      /** Format: double */
+      netWorth?: number | string;
+      accounts?: components['schemas']['NetWorthAccount'][];
+      months?: components['schemas']['NetWorthMonth'][];
+    };
     /** @enum {unknown} */
     OcrStatus: 'Pending' | 'Done' | 'Failed' | 'NotNeeded';
     OnThisDayDto: {
       /** Format: int32 */
       yearsAgo: number | string;
       entry: components['schemas']['JournalEntrySummaryDto'];
+    };
+    PaginatedListOfBudgetOutputDto: {
+      items?: components['schemas']['BudgetOutputDto'][];
+      /** Format: int32 */
+      page?: number | string;
+      /** Format: int32 */
+      pageSize?: number | string;
+      /** Format: int32 */
+      totalCount?: number | string;
+      /** Format: int32 */
+      totalPages?: number | string;
+      hasPreviousPage?: boolean;
+      hasNextPage?: boolean;
     };
     PaginatedListOfDocumentSummaryDto: {
       items?: components['schemas']['DocumentSummaryDto'][];
@@ -2119,6 +3342,19 @@ export interface components {
       hasPreviousPage?: boolean;
       hasNextPage?: boolean;
     };
+    PaginatedListOfMerchantTotal: {
+      items?: components['schemas']['MerchantTotal'][];
+      /** Format: int32 */
+      page?: number | string;
+      /** Format: int32 */
+      pageSize?: number | string;
+      /** Format: int32 */
+      totalCount?: number | string;
+      /** Format: int32 */
+      totalPages?: number | string;
+      hasPreviousPage?: boolean;
+      hasNextPage?: boolean;
+    };
     PaginatedListOfPersonSummaryDto: {
       items?: components['schemas']['PersonSummaryDto'][];
       /** Format: int32 */
@@ -2147,6 +3383,19 @@ export interface components {
     };
     PaginatedListOfTaskSummaryDto: {
       items?: components['schemas']['TaskSummaryDto'][];
+      /** Format: int32 */
+      page?: number | string;
+      /** Format: int32 */
+      pageSize?: number | string;
+      /** Format: int32 */
+      totalCount?: number | string;
+      /** Format: int32 */
+      totalPages?: number | string;
+      hasPreviousPage?: boolean;
+      hasNextPage?: boolean;
+    };
+    PaginatedListOfTransactionOutputDto: {
+      items?: components['schemas']['TransactionOutputDto'][];
       /** Format: int32 */
       page?: number | string;
       /** Format: int32 */
@@ -2251,10 +3500,113 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    PriceChange: {
+      /** Format: double */
+      from?: number | string;
+      /** Format: double */
+      to?: number | string;
+      /** Format: date-time */
+      since?: string;
+    };
+    /** @enum {unknown} */
+    RecurringCadence: 'Weekly' | 'Biweekly' | 'Monthly' | 'Quarterly' | 'Yearly';
+    RecurringPayment: {
+      name?: string;
+      cadence?: components['schemas']['RecurringCadence'];
+      status?: components['schemas']['RecurringStatus'];
+      /** Format: double */
+      amount?: number | string;
+      variableAmount?: boolean;
+      /** Format: date-time */
+      firstDate?: string;
+      /** Format: date-time */
+      lastDate?: string;
+      /** Format: double */
+      lastAmount?: number | string;
+      /** Format: date-time */
+      nextDate?: string;
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      monthlyCost?: number | string;
+      /** Format: double */
+      yearlyCost?: number | string;
+      category?: null | components['schemas']['CategoryReferenceDto'];
+      priceChange?: null | components['schemas']['PriceChange'];
+    };
+    RecurringReport: {
+      payments?: components['schemas']['RecurringPayment'][];
+      /** Format: double */
+      monthlyTotal?: number | string;
+      /** Format: double */
+      yearlyTotal?: number | string;
+    };
+    /** @enum {unknown} */
+    RecurringStatus: 'Active' | 'Late' | 'Stopped';
+    /** @enum {unknown} */
+    RegisteredPlan: 'None' | 'Tfsa' | 'Rrsp' | 'Fhsa';
     /** @enum {unknown} */
     RepeatMode: 'FromDueDate' | 'FromCompletion';
     /** @enum {unknown} */
     RepeatUnit: 'Days' | 'Weeks' | 'Months' | 'Years';
+    ReviewCategory: {
+      category?: components['schemas']['CategoryReferenceDto'];
+      /** Format: double */
+      spending?: number | string;
+      /** Format: double */
+      previousSpending?: number | string;
+    };
+    ReviewMonth: {
+      label?: string;
+      /** Format: double */
+      spending?: number | string;
+      /** Format: double */
+      income?: number | string;
+    };
+    ReviewPurchase: {
+      description?: string;
+      /** Format: double */
+      amount?: number | string;
+      /** Format: date-time */
+      date?: string;
+      category?: null | components['schemas']['CategoryReferenceDto'];
+    };
+    ReviewReport: {
+      label?: string;
+      /** Format: int32 */
+      year?: number | string;
+      /** Format: int32 */
+      month?: null | number | string;
+      /** Format: date-time */
+      start?: string;
+      /** Format: date-time */
+      end?: string;
+      complete?: boolean;
+      previousLabel?: string;
+      /** Format: date-time */
+      previousEnd?: string;
+      /** Format: double */
+      spending?: number | string;
+      /** Format: double */
+      previousSpending?: number | string;
+      /** Format: double */
+      income?: number | string;
+      /** Format: double */
+      previousIncome?: number | string;
+      /** Format: int32 */
+      purchases?: number | string;
+      /** Format: int32 */
+      noSpendDays?: number | string;
+      categories?: components['schemas']['ReviewCategory'][];
+      topMerchants?: components['schemas']['MerchantTotal'][];
+      biggestPurchase?: null | components['schemas']['ReviewPurchase'];
+      months?: components['schemas']['ReviewMonth'][];
+      /** Format: int32 */
+      recurringCount?: number | string;
+      /** Format: double */
+      recurringMonthlyTotal?: number | string;
+      earliest?: null | string;
+    };
     RoomCountDto: {
       /** Format: uuid */
       roomId: null | string;
@@ -2281,6 +3633,12 @@ export interface components {
     };
     RoomOrderRequest: {
       roomIds: null | string[];
+    };
+    RulesResultDto: {
+      /** Format: int32 */
+      checked?: number | string;
+      /** Format: int32 */
+      updated?: number | string;
     };
     SampleActivityDto: {
       /** Format: int32 */
@@ -2328,10 +3686,50 @@ export interface components {
       /** Format: int32 */
       count: number | string;
     };
+    /** @enum {unknown} */
+    SortDirection: 'Descending' | 'Ascending';
+    SpendingForecast: {
+      month?: string;
+      /** Format: int32 */
+      daysInMonth?: number | string;
+      /** Format: int32 */
+      daysLeft?: number | string;
+      /** Format: double */
+      spent?: number | string;
+      /** Format: double */
+      projected?: number | string;
+      /** Format: double */
+      usual?: null | number | string;
+      /** Format: int32 */
+      usualMonths?: number | string;
+      /** Format: double */
+      dailyRate?: number | string;
+      upcoming?: components['schemas']['UpcomingCharge'][];
+      budgets?: components['schemas']['BudgetForecast'][];
+    };
+    /** @enum {unknown} */
+    StatementFormat: 'Cibc' | 'Neo' | 'Manual' | 'Wealthsimple';
+    /** @enum {unknown} */
+    Status: 'Active' | 'Inactive';
     TagCountDto: {
       name: string;
       /** Format: int32 */
       count: number | string;
+    };
+    TagInputDto: {
+      name: string;
+    };
+    TagOutputDto: {
+      /** Format: int32 */
+      transactionCount?: number | string;
+      /** Format: uuid */
+      id?: string;
+      name: string;
+    };
+    TagReferenceDto: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
     };
     TaskCompletionDto: {
       /** Format: uuid */
@@ -2539,6 +3937,103 @@ export interface components {
     };
     /** @enum {unknown} */
     TodayValueType: 'Money' | 'Count' | 'Percent' | 'Date' | 'Text';
+    TransactionBreakdown: {
+      interval?: components['schemas']['BreakdownInterval'];
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      spending?: number | string;
+      /** Format: double */
+      refunds?: number | string;
+      /** Format: double */
+      income?: number | string;
+      /** Format: double */
+      averageSpending?: number | string;
+      /** Format: double */
+      averageIncome?: number | string;
+      /** Format: int32 */
+      averagedPeriods?: number | string;
+      periods?: components['schemas']['BreakdownPeriod'][];
+      topMerchants?: components['schemas']['MerchantTotal'][];
+      /** Format: int32 */
+      merchantCount?: number | string;
+    };
+    TransactionBreakdownInputDto: {
+      interval?: components['schemas']['BreakdownInterval'];
+      description?: null | string;
+      /** Format: uuid */
+      categoryId?: null | string;
+      /** Format: uuid */
+      accountId?: null | string;
+      /** Format: uuid */
+      tagId?: null | string;
+      flow?: null | components['schemas']['Flow'];
+      /** Format: date-time */
+      startDate?: unknown;
+      /** Format: date-time */
+      endDate?: unknown;
+    };
+    TransactionBulkUpdateDto: {
+      transactionIds: string[];
+      /** Format: uuid */
+      categoryId?: null | string;
+      flow?: null | components['schemas']['Flow'];
+      /** Format: uuid */
+      budgetId?: null | string;
+      unlinkBudget?: boolean;
+      /** Format: uuid */
+      addTagId?: null | string;
+      /** Format: uuid */
+      removeTagId?: null | string;
+    };
+    TransactionFilterDto: {
+      /** Format: uuid */
+      transactionId?: null | string;
+      transactionType?: null | components['schemas']['TransactionType'];
+      accountType?: null | components['schemas']['AccountType'][];
+      /** Format: uuid */
+      accountId?: null | string;
+      flow?: null | components['schemas']['Flow'];
+      /** Format: date-time */
+      startDate?: unknown;
+      /** Format: date-time */
+      endDate?: unknown;
+      description?: null | string;
+      /** Format: uuid */
+      categoryId?: null | string;
+      /** Format: uuid */
+      budgetId?: null | string;
+      /** Format: uuid */
+      tagId?: null | string;
+      hidden?: boolean;
+      sortBy?: components['schemas']['TransactionSortField'];
+      sortDirection?: components['schemas']['SortDirection'];
+      /** Format: int32 */
+      page?: number | string;
+      /** Format: int32 */
+      pageSize?: number | string;
+    };
+    TransactionInputDto: {
+      /** Format: date-time */
+      date: null | string;
+      description: string;
+      /** Format: double */
+      amount?: number | string;
+      /** Format: uuid */
+      categoryId?: null | string;
+      flow?: null | components['schemas']['Flow'];
+      transactionType: null | components['schemas']['TransactionType'];
+      /** Format: uuid */
+      accountId: null | string;
+      note?: null | string;
+      allowDuplicate?: boolean;
+    };
+    TransactionLinkInputDto: {
+      /** Format: uuid */
+      transactionId?: string;
+      /** Format: uuid */
+      budgetId?: string;
+    };
     TransactionMatchDto: {
       /** Format: uuid */
       id: string;
@@ -2552,6 +4047,57 @@ export interface components {
       daysOff: number | string;
       linked: boolean;
     };
+    TransactionOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      /** Format: date-time */
+      date?: string;
+      description: string;
+      /** Format: double */
+      amount?: number | string;
+      category: components['schemas']['CategoryReferenceDto'];
+      categoryLocked?: boolean;
+      hidden?: boolean;
+      transactionType?: null | components['schemas']['TransactionType'];
+      /** Format: uuid */
+      accountId?: string;
+      accountName: string;
+      accountType?: components['schemas']['AccountType'];
+      flow?: components['schemas']['Flow'];
+      flowLocked?: boolean;
+      /** Format: uuid */
+      budgetId?: null | string;
+      budget?: null | components['schemas']['BudgetReferenceDto'];
+      note?: null | string;
+      tags?: components['schemas']['TagReferenceDto'][];
+    };
+    /** @enum {unknown} */
+    TransactionSortField: 'Date' | 'Description' | 'Amount' | 'Category';
+    /** @enum {unknown} */
+    TransactionType: 'Credit' | 'Debit' | null;
+    TransactionUpdateDto: {
+      description: string;
+      /** Format: uuid */
+      categoryId: null | string;
+      flow?: null | components['schemas']['Flow'];
+      note?: null | string;
+      tagIds?: null | string[];
+    };
+    UncategorisedMerchant: {
+      keyword?: string;
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      spending?: number | string;
+      examples?: string[];
+      /** Format: date-time */
+      lastDate?: string;
+    };
+    UncategorisedReport: {
+      merchants?: components['schemas']['UncategorisedMerchant'][];
+      /** Format: int32 */
+      transactionCount?: number | string;
+    };
     UpcomingBirthdayDto: {
       /** Format: uuid */
       personId: string;
@@ -2564,6 +4110,13 @@ export interface components {
       age: null | number | string;
       /** Format: int32 */
       giftIdeas: number | string;
+    };
+    UpcomingCharge: {
+      name?: string;
+      /** Format: double */
+      amount?: number | string;
+      /** Format: date-time */
+      date?: string;
     };
     UpdateDocumentRequest: {
       title: null | string;
@@ -3129,6 +4682,1267 @@ export interface operations {
       path: {
         id: string;
         linkId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ListAccounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountOutputDto'][];
+        };
+      };
+    };
+  };
+  AddAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountUpdateDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ListAccountBalances: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountBalanceOutputDto'][];
+        };
+      };
+    };
+  };
+  SetAccountBalance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountBalanceInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountBalanceOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteAccountBalance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        balanceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AddBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BudgetInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BudgetOutputDto'];
+        };
+      };
+    };
+  };
+  GetBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BudgetOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BudgetInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BudgetOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  FilterBudgets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': null | components['schemas']['BudgetFilterDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedListOfBudgetOutputDto'];
+        };
+      };
+    };
+  };
+  ListCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryOutputDto'][];
+        };
+      };
+    };
+  };
+  AddCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteCategory: {
+    parameters: {
+      query?: {
+        moveTo?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ListCategoryRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryRuleOutputDto'][];
+        };
+      };
+    };
+  };
+  AddCategoryRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryRuleInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryRuleOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateCategoryRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryRuleUpdateDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryRuleOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteCategoryRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MoveCategoryRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryRuleMoveDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryRuleOutputDto'][];
+        };
+      };
+    };
+  };
+  PreviewCategoryRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CategoryRulePreviewInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CategoryRulePreviewDto'];
+        };
+      };
+    };
+  };
+  ListFlowRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FlowRuleOutputDto'][];
+        };
+      };
+    };
+  };
+  AddFlowRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FlowRuleInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FlowRuleOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateFlowRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FlowRuleInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FlowRuleOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteFlowRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ListGics: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'][];
+        };
+      };
+    };
+  };
+  AddGic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GicInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateGic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GicInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteGic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PreviewGicLadder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GicLadderPreviewInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicLadderPreview'];
+        };
+      };
+    };
+  };
+  GetRecurringReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecurringReport'];
+        };
+      };
+    };
+  };
+  GetSpendingForecast: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SpendingForecast'];
+        };
+      };
+    };
+  };
+  GetUncategorisedReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UncategorisedReport'];
+        };
+      };
+    };
+  };
+  GetReviewReport: {
+    parameters: {
+      query?: {
+        year?: number | string;
+        month?: number | string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewReport'];
+        };
+      };
+    };
+  };
+  GetMonthlyCategorizedGraph: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MonthlyCategorizedGraphData'];
+        };
+      };
+    };
+  };
+  GetCurrentMonthCategorizedGraph: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MonthlyCategorizedGraphData'];
+        };
+      };
+    };
+  };
+  GetTransactionBreakdown: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransactionBreakdownInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TransactionBreakdown'];
+        };
+      };
+    };
+  };
+  ListMerchantTotals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MerchantsInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedListOfMerchantTotal'];
+        };
+      };
+    };
+  };
+  GetCashFlowReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CashFlowReport'];
+        };
+      };
+    };
+  };
+  GetGicLadder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicLadderReport'];
+        };
+      };
+    };
+  };
+  GetNetWorthReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NetWorthReport'];
+        };
+      };
+    };
+  };
+  ListTags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TagOutputDto'][];
+        };
+      };
+    };
+  };
+  AddTag: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TagInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TagOutputDto'];
+        };
+      };
+    };
+  };
+  RenameTag: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TagInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TagOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteTag: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AddTransaction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransactionInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TransactionOutputDto'];
+        };
+      };
+    };
+  };
+  ImportStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportResultDto'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['HttpValidationProblemDetails'];
+        };
+      };
+    };
+  };
+  FilterTransactions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': null | components['schemas']['TransactionFilterDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaginatedListOfTransactionOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateTransaction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransactionUpdateDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TransactionOutputDto'];
+        };
+      };
+    };
+  };
+  DeleteTransaction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ApplyTransactionRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RulesResultDto'];
+        };
+      };
+    };
+  };
+  RestoreTransaction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BulkUpdateTransactions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransactionBulkUpdateDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BulkUpdateResultDto'];
+        };
+      };
+    };
+  };
+  LinkTransactionToBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransactionLinkInputDto'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  UnlinkTransactionFromBudget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
       };
       cookie?: never;
     };

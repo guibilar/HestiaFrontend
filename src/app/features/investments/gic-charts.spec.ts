@@ -1,0 +1,74 @@
+import { CHART_THEMES } from '../../shared/charts/chart-theme';
+import { dayToTime, gicLadderChart, gicYearsChart, yearTicks } from './gic-charts';
+import { gic } from './gic.fixture';
+
+describe('gic charts', () => {
+  const rungs = [
+    gic({
+      id: 'g2',
+      issuer: 'Oaken',
+      rate: 4.25,
+      startDate: '2026-11-01',
+      maturityDate: '2027-11-01',
+    }),
+    gic(),
+  ];
+
+  it('draws one bar per GIC from its start to its maturity', () => {
+    const chart = gicLadderChart(rungs, '2026-10-15', CHART_THEMES.light);
+
+    expect(chart.data.labels).toEqual(['Oaken · 4.25%', 'EQ Bank · 5%']);
+    expect(chart.data.datasets[0].data).toEqual([
+      [dayToTime('2026-11-01'), dayToTime('2027-11-01')],
+      [dayToTime('2026-01-01'), dayToTime('2029-01-01')],
+    ]);
+    // The axis runs from the first start to the last maturity.
+    const x = chart.options!.scales!['x'] as { min: number; max: number };
+    expect([x.min, x.max]).toEqual([dayToTime('2026-01-01'), dayToTime('2029-01-01')]);
+  });
+
+  it('says the dates and the amounts of a GIC in the tooltip', () => {
+    const chart = gicLadderChart(rungs, '2026-10-15', CHART_THEMES.light);
+    const callbacks = chart.options!.plugins!.tooltip!.callbacks!;
+    const label = callbacks.label as unknown as (item: { dataIndex: number }) => string;
+    const footer = callbacks.footer as unknown as (items: { dataIndex: number }[]) => string[];
+
+    expect(label({ dataIndex: 1 })).toBe('Jan 1, 2026 to Jan 1, 2029');
+    expect(footer([{ dataIndex: 1 }])).toEqual(['Principal $10,000.00', 'At maturity $11,576.25']);
+  });
+
+  it('starts the axis today when every GIC starts later', () => {
+    const chart = gicLadderChart([rungs[0]], '2026-10-15', CHART_THEMES.light);
+
+    expect((chart.options!.scales!['x'] as { min: number }).min).toBe(dayToTime('2026-10-15'));
+  });
+
+  it('puts a tick on January 1 of each year', () => {
+    const ticks = yearTicks(dayToTime('2026-10-15'), dayToTime('2029-01-01'));
+
+    expect(ticks.map((t) => new Date(t).toISOString().slice(0, 10))).toEqual([
+      '2027-01-01',
+      '2028-01-01',
+      '2029-01-01',
+    ]);
+  });
+
+  it('charts what matures in each year, also a year with nothing', () => {
+    const chart = gicYearsChart(
+      [
+        { year: 2027, count: 2, principal: 3000, maturityValue: 3110 },
+        { year: 2028, count: 0, principal: 0, maturityValue: 0 },
+        { year: 2029, count: 1, principal: 10000, maturityValue: 11576.25 },
+      ],
+      CHART_THEMES.light,
+    );
+    const footer = chart.options!.plugins!.tooltip!.callbacks!.footer as unknown as (
+      items: { dataIndex: number }[],
+    ) => string;
+
+    expect(chart.data.labels).toEqual(['2027', '2028', '2029']);
+    expect(chart.data.datasets[0].data).toEqual([3110, 0, 11576.25]);
+    expect(footer([{ dataIndex: 0 }])).toBe('2 GICs · principal $3,000.00');
+    expect(footer([{ dataIndex: 2 }])).toBe('1 GIC · principal $10,000.00');
+  });
+});

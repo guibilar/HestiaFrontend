@@ -1,0 +1,58 @@
+.gic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  &.is-reloading {
+    opacity: 0.55;
+    transition: opacity 0.15s;
+  }
+}
+
+.gic-row {
+  padding: 0.625rem 1rem;
+
+  & + & {
+    border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+  }
+
+  &.is-matured {
+    color: var(--bs-secondary-color);
+  }
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.btn-icon {
+  display: inline-flex;
+  padding: 0.3125rem;
+  color: var(--bs-secondary-color);
+
+  &:hover {
+    color: var(--bs-emphasis-color);
+  }
+}
+
+// The part of the term that is over.
+.gic-progress {
+  height: 0.25rem;
+  max-width: 16rem;
+}
+
+// On a phone the amounts go below the terms, so no column must wrap to a few words a line.
+@media (max-width: 575.98px) {
+  .gic-row {
+    flex-wrap: wrap;
+  }
+
+  .gic-main {
+    flex-basis: 100%;
+  }
+
+  .gic-amounts {
+    flex: 1 1 0;
+    text-align: start !important;
+  }
+}

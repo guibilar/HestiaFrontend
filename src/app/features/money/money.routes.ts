@@ -40,6 +40,13 @@ export const MONEY_ROUTES: Routes = [
           import('../net-worth/net-worth.component').then((m) => m.NetWorthComponent),
       },
       {
+        // GICs (Finance module): their values, the ladder, and a ladder to try before buying.
+        path: 'investments',
+        title: 'Investments · Hestia',
+        loadComponent: () =>
+          import('../investments/investments.component').then((m) => m.InvestmentsComponent),
+      },
+      {
         path: 'review',
         title: 'Review · Hestia',
         loadComponent: () => import('../review/review.component').then((m) => m.ReviewComponent),
