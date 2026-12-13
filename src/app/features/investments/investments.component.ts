@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -430,6 +431,13 @@ export class InvestmentsComponent {
       },
       error: (error: unknown) => {
         this.saving.set(false);
+        if (editing && error instanceof HttpErrorResponse && error.status === 404) {
+          // Deleted in another tab or on another device: the form has nothing left to save.
+          this.editing.set(undefined);
+          this.reload();
+          this.toasts.error(`The GIC of ${editing.issuer} does not exist any more.`);
+          return;
+        }
         this.toasts.error(
           validationDetail(error, editing ? 'Could not save the GIC.' : 'Could not add the GIC.'),
         );

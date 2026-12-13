@@ -1,5 +1,12 @@
 import { CHART_THEMES } from '../../shared/charts/chart-theme';
-import { dayToTime, gicLadderChart, gicYearsChart, yearTicks } from './gic-charts';
+import {
+  dayToTime,
+  gicLadderChart,
+  gicYearsChart,
+  tickLabel,
+  timeTicks,
+  yearTicks,
+} from './gic-charts';
 import { gic } from './gic.fixture';
 
 describe('gic charts', () => {
@@ -62,6 +69,28 @@ describe('gic charts', () => {
       '2028-01-01',
       '2029-01-01',
     ]);
+  });
+
+  it('puts a tick on each month of a ladder of some months, and on each third month up to two years', () => {
+    const days = (ticks: number[]) => ticks.map((t) => new Date(t).toISOString().slice(0, 10));
+
+    const months = timeTicks(dayToTime('2026-12-01'), dayToTime('2027-03-15'));
+    expect(days(months)).toEqual(['2027-01-01', '2027-02-01', '2027-03-01']);
+    expect(months.map((t) => tickLabel(t, true))).toEqual(['Jan 2027', 'Feb', 'Mar']);
+
+    const quarters = timeTicks(dayToTime('2026-11-10'), dayToTime('2028-06-01'));
+    expect(days(quarters)).toEqual([
+      '2027-01-01',
+      '2027-04-01',
+      '2027-07-01',
+      '2027-10-01',
+      '2028-01-01',
+      '2028-04-01',
+    ]);
+
+    // More than two years: one tick a year.
+    const years = timeTicks(dayToTime('2026-01-01'), dayToTime('2029-01-01'));
+    expect(years.map((t) => tickLabel(t, false))).toEqual(['2027', '2028', '2029']);
   });
 
   it('charts what matures in each year, also a year with nothing', () => {
