@@ -39,6 +39,15 @@ export function addYears(day: string, years: number): string {
   return result.toISOString().slice(0, 10);
 }
 
+/** The start dates the API takes. */
+const FIRST_START = '1900-01-01';
+const LAST_START = '2200-12-31';
+
+function startOfAGic(control: AbstractControl<string>): ValidationErrors | null {
+  const value = control.value;
+  return !value || (value >= FIRST_START && value <= LAST_START) ? null : { range: true };
+}
+
 /** The maturity is after the start, at most ten years later (the API refuses the others). */
 function termOfTheGic(group: AbstractControl): ValidationErrors | null {
   const start = group.get('startDate')?.value as string;
@@ -116,6 +125,7 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
                 form.controls.principal.invalid && form.controls.principal.touched
               "
             />
+            <div class="invalid-feedback">An amount from $0.01, in whole cents.</div>
           </div>
         </div>
         <div class="col-5">
@@ -133,6 +143,7 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
               [class.is-invalid]="form.controls.rate.invalid && form.controls.rate.touched"
             />
             <span class="input-group-text">%</span>
+            <div class="invalid-feedback">From 0 to 30, at most 3 decimals.</div>
           </div>
         </div>
       </div>
@@ -145,8 +156,11 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
             id="gic-start"
             class="form-control"
             formControlName="startDate"
+            [min]="firstStart"
+            [max]="lastStart"
             [class.is-invalid]="form.controls.startDate.invalid && form.controls.startDate.touched"
           />
+          <div class="invalid-feedback">A date from 1900 to 2200.</div>
         </div>
         <div class="col-6">
           <label for="gic-maturity" class="form-label">Matures *</label>
@@ -224,6 +238,8 @@ export class GicFormComponent implements OnInit {
   readonly isEditing = computed(() => this.gic() !== null);
   readonly interests = GIC_INTERESTS;
   readonly interestLabels = GIC_INTEREST_LABELS;
+  readonly firstStart = FIRST_START;
+  readonly lastStart = LAST_START;
   readonly termChoices = [1, 2, 3, 4, 5];
   readonly maxIssuer = TEXT_LIMITS.gicIssuer;
   readonly maxNote = TEXT_LIMITS.gicNote;
@@ -244,7 +260,7 @@ export class GicFormComponent implements OnInit {
         Validators.max(30),
         threeDecimals,
       ]),
-      startDate: [isoDay(new Date()), Validators.required],
+      startDate: [isoDay(new Date()), [Validators.required, startOfAGic]],
       maturityDate: ['', Validators.required],
       interest: [GicInterest.CompoundAnnually, Validators.required],
       cashable: [false],

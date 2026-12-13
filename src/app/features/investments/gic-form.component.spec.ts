@@ -123,6 +123,17 @@ describe('GicFormComponent', () => {
     expect(component.form.valid).toBe(true);
   });
 
+  it('refuses a start date before 1900 or after 2200', () => {
+    create(null, [account('a1', 'Brokerage')]);
+
+    component.form.controls.startDate.setValue('0001-01-01');
+    expect(component.form.controls.startDate.hasError('range')).toBe(true);
+    component.form.controls.startDate.setValue('2201-01-01');
+    expect(component.form.controls.startDate.hasError('range')).toBe(true);
+    component.form.controls.startDate.setValue('2026-10-15');
+    expect(component.form.controls.startDate.valid).toBe(true);
+  });
+
   it('refuses an amount with part of a cent and a rate with more than three decimals', () => {
     create(null, [account('a1', 'Brokerage')]);
 

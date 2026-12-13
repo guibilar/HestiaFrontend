@@ -1,3 +1,5 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormArray, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
@@ -181,12 +183,23 @@ export class LadderPlannerComponent {
     rungs: this.fb.array([1, 2, 3, 4, 5].map((years) => this.rung(years))),
   });
 
+  private request?: Subscription;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly preview = signal<GicLadderPreview | null>(null);
   readonly chart = computed(() =>
     gicYearsChart(this.preview()?.years ?? [], chartTheme(this.theme.theme())),
   );
+
+  constructor() {
+    // A result beside inputs that changed since is wrong: it goes until the next "Calculate".
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.request?.unsubscribe();
+      this.loading.set(false);
+      this.preview.set(null);
+      this.error.set(null);
+    });
+  }
 
   get rungs(): FormArray<ReturnType<LadderPlannerComponent['rung']>> {
     return this.form.controls.rungs;
@@ -210,7 +223,7 @@ export class LadderPlannerComponent {
     const { amount, interest, rungs } = this.form.getRawValue();
     this.loading.set(true);
     this.error.set(null);
-    this.gics
+    this.request = this.gics
       .previewLadder({
         amount: amount!,
         interest,
