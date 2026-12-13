@@ -293,11 +293,9 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                         <a
                           class="d-inline-flex align-items-center gap-1"
                           [routerLink]="['/tasks', reminder.id]"
-                          [attr.aria-label]="
-                            'Reminder ' + due(reminder) + ' for the GIC of ' + gic.issuer
-                          "
+                          [attr.aria-label]="reminderLabel(reminder, gic)"
                         >
-                          <app-icon name="bell" [size]="14" /> Reminder {{ due(reminder) }}
+                          <app-icon name="bell" [size]="14" /> {{ reminderText(reminder) }}
                         </a>
                       } @else if (canRemind(gic)) {
                         <button
@@ -536,6 +534,16 @@ export class InvestmentsComponent {
       gic.status === GicStatus.Active &&
       this.reminders() !== undefined
     );
+  }
+
+  /** "Reminder on Dec 25, 2028", or "Reminder" for a task without a due date. */
+  reminderText(task: TaskSummaryDto): string {
+    return task.dueOn ? `Reminder ${this.due(task)}` : 'Reminder';
+  }
+
+  /** The visible text first, so that voice control finds the link by it. */
+  reminderLabel(task: TaskSummaryDto, gic: GicOutputDto): string {
+    return `${this.reminderText(task)} for the GIC of ${gic.issuer}`;
   }
 
   /** "on Dec 25, 2028", or nothing for a task without a due date. */

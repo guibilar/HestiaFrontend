@@ -400,6 +400,9 @@ describe('InvestmentsComponent', () => {
     expect(text(rows[0])).toContain('Oaken · 4.25% RenewalNot started');
     // A reminder that is still open stays in view, so it can be closed.
     expect(actions(rows[2])).toEqual(['Reminder on Dec 20, 2028']);
+    expect(rows[1].querySelector('.gic-actions a')!.getAttribute('aria-label')).toBe(
+      'Reminder on Dec 25, 2028 for the GIC of EQ Bank',
+    );
     expect(text(rows[2].querySelector('[data-testid="renewed-to"]')!)).toBe(
       'Renewed: Oaken at 4.25% from Nov 1, 2026',
     );
