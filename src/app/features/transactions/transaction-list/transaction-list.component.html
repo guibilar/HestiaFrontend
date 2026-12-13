@@ -252,16 +252,29 @@
                       class="badge rounded-pill fw-medium flex-shrink-0 flow-badge"
                       [class]="'flow-' + transaction.flow.toLowerCase()"
                       [attr.title]="
-                        transaction.flowLocked
-                          ? 'Picked by hand: kept when rules are re-applied'
-                          : null
+                        transaction.gicId
+                          ? 'Set by the GIC'
+                          : transaction.flowLocked
+                            ? 'Picked by hand: kept when rules are re-applied'
+                            : null
                       "
                       >{{ flowLabel(transaction.flow) }}
-                      @if (transaction.flowLocked) {
+                      @if (transaction.flowLocked && !transaction.gicId) {
                         <app-icon name="lock" [size]="10" />
                         <span class="visually-hidden">(picked by hand)</span>
                       }
                     </span>
+                  }
+                  <!-- Money added it for a GIC (its purchase, interest or maturity). -->
+                  @if (transaction.gicId) {
+                    <a
+                      class="badge rounded-pill bg-primary-subtle text-primary-emphasis flex-shrink-0 text-decoration-none"
+                      routerLink="/money/investments"
+                      data-testid="gic-row"
+                      [attr.aria-label]="'A payment of a GIC: open Investments'"
+                      title="Money added this payment of a GIC"
+                      >GIC</a
+                    >
                   }
                   @if (transaction.note) {
                     <span class="note-icon flex-shrink-0" [title]="transaction.note">

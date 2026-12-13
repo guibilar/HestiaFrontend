@@ -61,6 +61,12 @@ function termOfTheGic(group: AbstractControl): ValidationErrors | null {
   return maturity > addYears(start, MAX_TERM_YEARS) ? { termTooLong: true } : null;
 }
 
+/** The money comes from another account than the one that holds the GIC. */
+function otherCashAccount(group: AbstractControl): ValidationErrors | null {
+  const cash = group.get('cashAccountId')?.value as string;
+  return cash && cash === group.get('accountId')?.value ? { sameCash: true } : null;
+}
+
 /** At most three decimal places, as the API takes a rate. */
 function threeDecimals(control: AbstractControl<number | null>): ValidationErrors | null {
   const value = control.value;
@@ -241,6 +247,31 @@ export function wholeYears(start: string, maturity: string): number | null {
         </select>
       </div>
 
+      <div class="mb-3">
+        <label for="gic-cash" class="form-label">Paid from and back to</label>
+        <select
+          id="gic-cash"
+          class="form-select"
+          formControlName="cashAccountId"
+          aria-describedby="gic-cash-hint"
+          [class.is-invalid]="form.hasError('sameCash')"
+        >
+          <option value="">No account: no transactions</option>
+          @for (account of cashAccounts(); track account.id) {
+            <option [value]="account.id">{{ account.name }}</option>
+          }
+        </select>
+        @if (form.hasError('sameCash')) {
+          <div class="invalid-feedback">
+            Choose another account than the one that holds the GIC.
+          </div>
+        }
+        <div id="gic-cash-hint" class="form-text">
+          Money adds the purchase, the interest and the maturity to this chequing or savings
+          account. A statement line for the same amount within 5 days does not count twice.
+        </div>
+      </div>
+
       <div class="form-check mb-3">
         <input
           type="checkbox"
@@ -281,6 +312,8 @@ export class GicFormComponent implements OnInit {
   readonly renews = input<GicOutputDto | null>(null);
   /** The savings and investment accounts. */
   readonly accounts = input.required<AccountOutputDto[]>();
+  /** The chequing and savings accounts: where the money can come from and go back to. */
+  readonly cashAccounts = input<AccountOutputDto[]>([]);
   readonly saving = input(false);
   readonly submitGic = output<GicInputDto>();
   readonly cancelled = output<void>();
@@ -315,8 +348,9 @@ export class GicFormComponent implements OnInit {
       interest: [GicInterest.CompoundAnnually, Validators.required],
       cashable: [false],
       note: ['', Validators.maxLength(this.maxNote)],
+      cashAccountId: [''],
     },
-    { validators: termOfTheGic },
+    { validators: [termOfTheGic, otherCashAccount] },
   );
 
   /** The term in whole years that the two dates make, if they make one of the choices. */
@@ -339,7 +373,7 @@ export class GicFormComponent implements OnInit {
     const gic = this.gic();
     const old = this.renews();
     if (gic) {
-      this.form.patchValue({ ...gic, note: gic.note ?? '' });
+      this.form.patchValue({ ...gic, note: gic.note ?? '', cashAccountId: this.cashChoice(gic) });
     } else if (old) {
       const { startDate } = this.form.controls;
       startDate.addValidators((control) =>
@@ -356,12 +390,19 @@ export class GicFormComponent implements OnInit {
         startDate: old.maturityDate,
         interest: old.interest,
         cashable: old.cashable,
+        cashAccountId: this.cashChoice(old),
       });
       const years = wholeYears(old.startDate, old.maturityDate);
       if (years !== null) this.setTerm(years);
     } else if (this.accounts().length === 1) {
       this.form.controls.accountId.setValue(this.accounts()[0].id);
     }
+  }
+
+  /** The cash account of the GIC when it is still a choice, or none. */
+  private cashChoice(gic: GicOutputDto): string {
+    const id = gic.cashAccountId;
+    return id && this.cashAccounts().some((account) => account.id === id) ? id : '';
   }
 
   day(value: string): string {
@@ -411,6 +452,8 @@ export class GicFormComponent implements OnInit {
       interest: value.interest,
       cashable: value.cashable,
       note: note === '' ? null : note,
+      // Left out: no cash account (an edit then removes it).
+      ...(value.cashAccountId ? { cashAccountId: value.cashAccountId } : {}),
     });
   }
 }

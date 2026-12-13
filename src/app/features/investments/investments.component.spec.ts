@@ -555,6 +555,22 @@ describe('InvestmentsComponent', () => {
     await stable();
   });
 
+  it('names the cash account of a GIC, and what deleting it changes', async () => {
+    const paid = gic({ cashAccountId: 'c1', cashAccountName: 'Chequing' });
+    await load(ladder, [paid]);
+    const component = fixture.componentInstance;
+
+    expect(root().querySelector('[aria-label="GICs"]')!.textContent).toContain(
+      'Cash account: Chequing',
+    );
+    expect(component.deleteMessage(paid)).toBe(
+      'Its transactions in Chequing go too, and the statement lines that they replaced come back.',
+    );
+    expect(component.deleteMessage(gic())).toBe(
+      'Only this record goes. Your accounts and transactions do not change.',
+    );
+  });
+
   it('closes the renewal when the GIC has one already', async () => {
     await load(ladder, [active]);
     const component = fixture.componentInstance;

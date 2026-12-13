@@ -32,6 +32,7 @@ describe('GicFormComponent', () => {
     editing: GicOutputDto | null,
     accounts: AccountOutputDto[],
     renews: GicOutputDto | null = null,
+    cashAccounts: AccountOutputDto[] = [],
   ) {
     TestBed.configureTestingModule({
       imports: [GicFormComponent],
@@ -41,6 +42,7 @@ describe('GicFormComponent', () => {
     fixture.componentRef.setInput('gic', editing);
     fixture.componentRef.setInput('renews', renews);
     fixture.componentRef.setInput('accounts', accounts);
+    fixture.componentRef.setInput('cashAccounts', cashAccounts);
     component = fixture.componentInstance;
     submitted = [];
     component.submitGic.subscribe((value) => submitted.push(value));
@@ -266,6 +268,66 @@ describe('GicFormComponent', () => {
     expect(component.form.controls.accountId.value).toBe('');
     expect(component.form.controls.maturityDate.value).toBe('');
     expect(component.form.controls.startDate.value).toBe('2026-07-01');
+  });
+
+  describe('the cash account', () => {
+    const chequing = {
+      ...account('c1', 'Chequing'),
+      type: AccountType.Chequing,
+    } as AccountOutputDto;
+    const savings = { ...account('s1', 'HISA'), type: AccountType.Savings } as AccountOutputDto;
+    const fill = () =>
+      component.form.patchValue({
+        issuer: 'EQ Bank',
+        accountId: 's1',
+        principal: 5000,
+        rate: 4,
+        startDate: '2026-10-15',
+        maturityDate: '2027-10-15',
+      });
+
+    it('is none by default, and the chosen one goes with the GIC', () => {
+      create(null, [savings], null, [chequing, savings]);
+      const select = root().querySelector<HTMLSelectElement>('#gic-cash')!;
+      expect([...select.options].map((o) => o.textContent!.trim())).toEqual([
+        'No account: no transactions',
+        'Chequing',
+        'HISA',
+      ]);
+      fill();
+      component.onSubmit();
+      expect(submitted[0].cashAccountId).toBeUndefined();
+
+      component.form.patchValue({ cashAccountId: 'c1' });
+      component.onSubmit();
+      expect(submitted[1].cashAccountId).toBe('c1');
+    });
+
+    it('is not the account that holds the GIC', () => {
+      create(null, [savings], null, [chequing, savings]);
+      fill();
+      component.form.patchValue({ cashAccountId: 's1' });
+      fixture.detectChanges();
+
+      component.onSubmit();
+
+      expect(submitted).toEqual([]);
+      expect(root().querySelector('#gic-cash')!.classList).toContain('is-invalid');
+      expect(root().textContent).toContain(
+        'Choose another account than the one that holds the GIC.',
+      );
+    });
+
+    it('comes from the GIC that is edited or renewed, while it is a choice', () => {
+      create(gic({ cashAccountId: 'c1', cashAccountName: 'Chequing' }), [savings], null, [
+        chequing,
+      ]);
+      expect(component.form.controls.cashAccountId.value).toBe('c1');
+
+      TestBed.resetTestingModule();
+      create(null, [savings], gic({ cashAccountId: 'gone' }), [chequing]);
+      expect(component.form.controls.cashAccountId.value).toBe('');
+    });
   });
 });
 

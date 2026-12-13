@@ -29,4 +29,6 @@ export interface TransactionOutputDto {
   note?: string | null;
   /** By name. */
   tags?: TagReference[];
+  /** The GIC that the row is about: Money added it to the cash account of the GIC. */
+  gicId?: string | null;
 }

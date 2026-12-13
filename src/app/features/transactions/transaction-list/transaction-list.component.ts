@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, map, of, switchMap } from 'rxjs';
 import { TransactionRepository } from '../../../core/api/transaction-repository';
@@ -130,6 +130,7 @@ const DEFAULT_DIRECTION: Record<TransactionSortField, SortDirection> = {
     SkeletonComponent,
     ErrorStateComponent,
     IconComponent,
+    RouterLink,
   ],
   providers: [TransactionActions],
   changeDetection: ChangeDetectionStrategy.OnPush,

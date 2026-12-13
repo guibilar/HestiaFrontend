@@ -15,6 +15,8 @@ export interface GicInputDto {
   interest: GicInterest;
   cashable: boolean;
   note?: string | null;
+  /** The chequing or savings account that the money comes from and goes back to; Money adds the payments there. */
+  cashAccountId?: string | null;
 }
 
 /** A ladder to try before buying: one amount split equally over the rungs. */

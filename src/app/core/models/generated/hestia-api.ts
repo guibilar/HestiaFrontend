@@ -2873,6 +2873,8 @@ export interface components {
       interest?: null | components['schemas']['GicInterest'];
       cashable?: boolean;
       note?: null | string;
+      /** Format: uuid */
+      cashAccountId?: null | string;
     };
     GicInsuranceGroup: {
       issuer: string;
@@ -2999,6 +3001,9 @@ export interface components {
       renewedFromId?: null | string;
       /** Format: uuid */
       renewedToId?: null | string;
+      /** Format: uuid */
+      cashAccountId?: null | string;
+      cashAccountName?: null | string;
       status?: components['schemas']['GicStatus'];
       /** Format: int32 */
       termDays?: number | string;
@@ -3099,6 +3104,8 @@ export interface components {
       added?: number | string;
       /** Format: int32 */
       skipped?: number | string;
+      /** Format: int32 */
+      gicPayments?: number | string;
       /** Format: double */
       balance?: null | number | string;
       /** Format: date-time */
@@ -4231,6 +4238,8 @@ export interface components {
       budget?: null | components['schemas']['BudgetReferenceDto'];
       note?: null | string;
       tags?: components['schemas']['TagReferenceDto'][];
+      /** Format: uuid */
+      gicId?: null | string;
     };
     /** @enum {unknown} */
     TransactionSortField: 'Date' | 'Description' | 'Amount' | 'Category';
