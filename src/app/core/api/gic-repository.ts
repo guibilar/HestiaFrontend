@@ -5,9 +5,11 @@ import { API_BASE_URL } from './api-config';
 import { GicInputDto, GicLadderPreviewInputDto } from '../models/inputs/gic-input-dto';
 import {
   GicEvent,
+  GicInsuranceReport,
   GicLadderPreview,
   GicLadderReport,
   GicOutputDto,
+  GicTaxReport,
 } from '../models/outputs/gic-output-dto';
 
 /** GICs (Finance module): the certificates, the ladder they make, and a ladder to try before buying. */
@@ -51,6 +53,16 @@ export class GicRepository {
   }
 
   /** Calculates a ladder; nothing is stored. A read-only user can call it. */
+  /** The GIC interest that is income of a year (default: this year). */
+  getTax(year?: number): Observable<GicTaxReport> {
+    const params = year === undefined ? undefined : { year };
+    return this.http.get<GicTaxReport>(`${API_BASE_URL}/Reports/gic-tax`, { params });
+  }
+
+  getInsurance(): Observable<GicInsuranceReport> {
+    return this.http.get<GicInsuranceReport>(`${API_BASE_URL}/Reports/gic-insurance`);
+  }
+
   previewLadder(ladder: GicLadderPreviewInputDto): Observable<GicLadderPreview> {
     return this.http.post<GicLadderPreview>(`${this.baseUrl}/ladder-preview`, ladder);
   }

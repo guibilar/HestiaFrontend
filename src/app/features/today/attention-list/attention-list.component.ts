@@ -21,6 +21,7 @@ const ICONS: Record<string, IconName> = {
   'price-changed': 'refresh',
   unsorted: 'tag',
   'gic-maturing': 'bank',
+  'gic-insurance': 'alert-circle',
   // Documents (T11) and Tasks (T19).
   expiring: 'file-text',
   expired: 'file-text',

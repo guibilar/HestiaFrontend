@@ -900,6 +900,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Reports/gic-tax': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The GIC interest that is income of a calendar year, by the Canadian rules (default: this year).
+     * @description Paid-out interest counts in the year it is paid; other interest on each anniversary of the start (annual accrual) and at maturity. Interest in a TFSA, RRSP or FHSA is listed apart, as not taxable.
+     */
+    get: operations['GetGicTax'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Reports/gic-insurance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The GICs that are not matured, by issuer and registered plan, against the CDIC limit of 100,000 dollars. */
+    get: operations['GetGicInsurance'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Reports/net-worth': {
     parameters: {
       query?: never;
@@ -2837,6 +2874,24 @@ export interface components {
       cashable?: boolean;
       note?: null | string;
     };
+    GicInsuranceGroup: {
+      issuer: string;
+      plan?: components['schemas']['RegisteredPlan'];
+      /** Format: int32 */
+      count?: number | string;
+      /** Format: double */
+      value?: number | string;
+      /** Format: double */
+      maturityValue?: number | string;
+      /** Format: double */
+      overLimit?: number | string;
+      gicIds?: string[];
+    };
+    GicInsuranceReport: {
+      /** Format: double */
+      limit?: number | string;
+      groups?: components['schemas']['GicInsuranceGroup'][];
+    };
     /** @enum {unknown} */
     GicInterest:
       | 'Simple'
@@ -2964,6 +3019,28 @@ export interface components {
     };
     /** @enum {unknown} */
     GicStatus: 'Upcoming' | 'Active' | 'Matured';
+    GicTaxLine: {
+      /** Format: uuid */
+      gicId?: string;
+      issuer: string;
+      accountName: string;
+      plan?: components['schemas']['RegisteredPlan'];
+      interest?: components['schemas']['GicInterest'];
+      /** Format: date */
+      maturityDate?: string;
+      /** Format: double */
+      amount?: number | string;
+      taxable?: boolean;
+    };
+    GicTaxReport: {
+      /** Format: int32 */
+      year?: number | string;
+      /** Format: double */
+      taxableInterest?: number | string;
+      /** Format: double */
+      shelteredInterest?: number | string;
+      gics?: components['schemas']['GicTaxLine'][];
+    };
     GiftIdeaDto: {
       /** Format: uuid */
       id: string;
@@ -5747,6 +5824,48 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['GicEvent'][];
+        };
+      };
+    };
+  };
+  GetGicTax: {
+    parameters: {
+      query?: {
+        year?: number | string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicTaxReport'];
+        };
+      };
+    };
+  };
+  GetGicInsurance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicInsuranceReport'];
         };
       };
     };

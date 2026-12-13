@@ -98,3 +98,43 @@ export interface GicEvent {
   /** At maturity: the principal and the interest that was not paid before. */
   amount: number;
 }
+
+/** `GET /api/Reports/gic-tax`: the GIC interest that is income of a calendar year (Canadian rules). */
+export interface GicTaxReport {
+  year: number;
+  /** Outside a registered plan: what the T5 slips show. */
+  taxableInterest: number;
+  /** In a TFSA, RRSP or FHSA. */
+  shelteredInterest: number;
+  /** Taxable first, then by issuer. */
+  gics: GicTaxLine[];
+}
+
+export interface GicTaxLine {
+  gicId: string;
+  issuer: string;
+  accountName: string;
+  plan: RegisteredPlan;
+  interest: GicInterest;
+  maturityDate: string;
+  amount: number;
+  taxable: boolean;
+}
+
+/** `GET /api/Reports/gic-insurance`: the GICs that are not matured, by issuer and plan, against the CDIC limit. */
+export interface GicInsuranceReport {
+  limit: number;
+  /** Over the limit first. */
+  groups: GicInsuranceGroup[];
+}
+
+export interface GicInsuranceGroup {
+  issuer: string;
+  plan: RegisteredPlan;
+  count: number;
+  value: number;
+  maturityValue: number;
+  /** 0 within the limit. */
+  overLimit: number;
+  gicIds: string[];
+}
