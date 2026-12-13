@@ -37,6 +37,17 @@ describe('gic charts', () => {
     expect(footer([{ dataIndex: 1 }])).toEqual(['Principal $10,000.00', 'At maturity $11,576.25']);
   });
 
+  it('cuts a long issuer in the label, and keeps the whole name in the tooltip', () => {
+    const issuer = 'The First Very Long Named Credit Union of the North';
+    const chart = gicLadderChart([gic({ issuer })], '2026-10-15', CHART_THEMES.light);
+    const title = chart.options!.plugins!.tooltip!.callbacks!.title as unknown as (
+      items: { dataIndex: number }[],
+    ) => string;
+
+    expect(chart.data.labels).toEqual(['The First Very Long Nam… · 5%']);
+    expect(title([{ dataIndex: 0 }])).toBe(issuer);
+  });
+
   it('starts the axis today when every GIC starts later', () => {
     const chart = gicLadderChart([rungs[0]], '2026-10-15', CHART_THEMES.light);
 

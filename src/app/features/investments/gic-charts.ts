@@ -24,6 +24,15 @@ export function yearTicks(from: number, to: number): number[] {
   return ticks;
 }
 
+/** The labels are beside the bars: a long name must not take the room of the bars. The tooltip has the whole name. */
+const MAX_ISSUER_IN_LABEL = 24;
+
+function shortIssuer(issuer: string): string {
+  return issuer.length > MAX_ISSUER_IN_LABEL
+    ? `${issuer.slice(0, MAX_ISSUER_IN_LABEL - 1).trimEnd()}…`
+    : issuer;
+}
+
 /**
  * The ladder: one horizontal bar per GIC from its start to its maturity, the first maturity at the top. The axis
  * starts at the earlier of today and the first start, so the part of each term that is over shows.
@@ -39,7 +48,7 @@ export function gicLadderChart(
   return {
     type: 'bar',
     data: {
-      labels: rungs.map((r) => `${r.issuer} · ${formatRate(r.rate)}`),
+      labels: rungs.map((r) => `${shortIssuer(r.issuer)} · ${formatRate(r.rate)}`),
       datasets: [
         {
           label: 'Term',
@@ -60,6 +69,7 @@ export function gicLadderChart(
         tooltip: {
           ...tooltipStyle(theme),
           callbacks: {
+            title: (items) => rungs[items[0]?.dataIndex ?? 0]?.issuer ?? '',
             label: (item) => {
               const rung = rungs[item.dataIndex];
               return rung ? `${formatDay(rung.startDate)} to ${formatDay(rung.maturityDate)}` : '';
