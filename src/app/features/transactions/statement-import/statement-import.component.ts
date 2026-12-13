@@ -199,22 +199,34 @@ export class StatementImportComponent {
   }
 }
 
-/** "Imported 4 new transactions from 2 files (1 already imported); balance on Jun 30, 2026: $1,000.00". */
+/**
+ * "Imported 4 new transactions from 2 files (1 already imported, 1 GIC payment that Money has already); balance on
+ * Jun 30, 2026: $1,000.00".
+ */
 export function describeImport(result: ImportSummary): string {
-  const noun = result.added === 1 ? 'transaction' : 'transactions';
+  const gicPayments = result.gicPayments ?? 0;
+  const added = result.added - gicPayments;
+  const noun = added === 1 ? 'transaction' : 'transactions';
+  const notes = [
+    ...(result.skipped > 0 ? [`${result.skipped} already imported`] : []),
+    ...(gicPayments > 0
+      ? [`${gicPayments} GIC ${gicPayments === 1 ? 'payment' : 'payments'} that Money has already`]
+      : []),
+  ];
   const balance =
     result.balance != null && result.balanceDate
       ? `; balance on ${formatDay(result.balanceDate)}: ${formatCurrency(result.balance)}`
       : '';
   return (
-    `Imported ${result.added} new ${noun}` +
+    `Imported ${added} new ${noun}` +
     (result.files > 1 ? ` from ${result.files} files` : '') +
-    (result.skipped > 0 ? ` (${result.skipped} already imported)` : '') +
+    (notes.length > 0 ? ` (${notes.join(', ')})` : '') +
     balance
   );
 }
 
 function summarize(results: ImportResultOutputDto[]): ImportSummary {
+  const gicPayments = results.reduce((sum, r) => sum + (r.gicPayments ?? 0), 0);
   const latest = results
     .filter((r) => r.balance != null && r.balanceDate)
     .sort((a, b) => a.balanceDate!.localeCompare(b.balanceDate!))
@@ -225,6 +237,7 @@ function summarize(results: ImportResultOutputDto[]): ImportSummary {
     added: results.reduce((sum, r) => sum + r.added, 0),
     skipped: results.reduce((sum, r) => sum + r.skipped, 0),
     ...(latest ? { balance: latest.balance, balanceDate: latest.balanceDate } : {}),
+    ...(gicPayments > 0 ? { gicPayments } : {}),
   };
 }
 

@@ -273,6 +273,9 @@ describe('TransactionListComponent', () => {
       balance: 3845.03,
       balanceDate: '2026-05-31T00:00:00Z',
     });
+    // Rows that are GIC payments are stored hidden: they are not new transactions.
+    component.onImported({ files: 1, read: 4, added: 3, skipped: 0, gicPayments: 2 });
+    component.onImported({ files: 1, read: 1, added: 1, skipped: 0, gicPayments: 1 });
 
     expect(
       TestBed.inject(ToastService)
@@ -281,7 +284,41 @@ describe('TransactionListComponent', () => {
     ).toEqual([
       'Imported 1 new transaction (1 already imported)',
       'Imported 0 new transactions from 3 files (1 already imported); balance on May 31, 2026: $3,845.03',
+      'Imported 1 new transaction (2 GIC payments that Money has already)',
+      'Imported 0 new transactions (1 GIC payment that Money has already)',
     ]);
+  });
+
+  it('marks a row that Money added for a GIC, with a link to Investments', async () => {
+    const row: TransactionOutputDto = {
+      id: 'g-row',
+      date: '2026-09-01',
+      amount: 50,
+      description: 'GIC interest · EQ Bank',
+      category: TEST_CATEGORIES.other,
+      categoryLocked: false,
+      accountId: 'a1',
+      accountName: 'Chequing',
+      accountType: AccountType.Chequing,
+      flow: Flow.Income,
+      flowLocked: true,
+      budgetId: '',
+      gicId: 'g1',
+    };
+    TestBed.tick();
+    flushBreakdowns();
+    http
+      .match('/api/Transaction/Filter')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ ...emptyPage, items: [row], totalCount: 1, totalPages: 1 }));
+    await fixture.whenStable();
+
+    const root = () => fixture.nativeElement as HTMLElement;
+    const badge = root().querySelector<HTMLAnchorElement>('[data-testid="gic-row"]')!;
+    expect(badge.getAttribute('href')).toBe('/money/investments');
+    // The GIC sets the flow: it is not "picked by hand".
+    expect(root().querySelector('.flow-badge')!.getAttribute('title')).toBe('Set by the GIC');
+    expect(root().textContent).not.toContain('(picked by hand)');
   });
 
   describe('bulk changes', () => {

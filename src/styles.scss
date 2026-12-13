@@ -145,6 +145,13 @@ h6,
   --bs-warning-rgb: 226, 180, 111;
 }
 
+// Bootstrap's grey (#6c757d) is too dark on the dark background (3.4:1): an outline button that is not pressed uses the
+// lighter secondary text. Hover and pressed keep the grey background with white text.
+[data-bs-theme='dark'] .btn-outline-secondary {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-border-color: var(--bs-border-color);
+}
+
 // Each module has its own warm colour (Today's sections, the stat cards inside): set by data-accent.
 [data-accent] {
   --accent: var(--bs-primary-text-emphasis);

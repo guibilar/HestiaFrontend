@@ -8,6 +8,7 @@ import { AccountRepository } from '../../core/api/account-repository';
 import { GicRepository } from '../../core/api/gic-repository';
 import { TaskRepository } from '../../core/api/task-repository';
 import { AuthService } from '../../core/auth/auth.service';
+import { AccountType } from '../../core/models/enums/account-type';
 import { GicStatus } from '../../core/models/enums/gic';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
@@ -379,6 +380,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
           <app-gic-form
             [gic]="editing() ?? null"
             [accounts]="holdingAccounts()"
+            [cashAccounts]="cashAccounts()"
             [saving]="saving()"
             (submitGic)="onFormSubmit($event)"
             (cancelled)="editing.set(undefined)"
@@ -397,6 +399,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
           <app-gic-form
             [renews]="old"
             [accounts]="holdingAccounts()"
+            [cashAccounts]="cashAccounts()"
             [saving]="saving()"
             (submitGic)="onRenewSubmit($event)"
             (cancelled)="renewing.set(null)"
@@ -418,7 +421,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
     @if (deleting(); as gic) {
       <app-confirm-dialog
         [title]="'Delete the GIC of ' + gic.issuer + '?'"
-        message="Only this record goes. Your accounts and transactions do not change."
+        [message]="deleteMessage(gic)"
         confirmLabel="Delete"
         [danger]="true"
         (confirmed)="confirmDelete()"
@@ -492,6 +495,12 @@ export class InvestmentsComponent {
   /** A GIC is held in a savings or investment account. */
   readonly holdingAccounts = computed(() =>
     (this.accounts.value() ?? []).filter((account) => holdsSavings(account.type)),
+  );
+  /** Where the money of a GIC can come from and go back to. */
+  readonly cashAccounts = computed(() =>
+    (this.accounts.value() ?? []).filter(
+      (account) => account.type === AccountType.Chequing || account.type === AccountType.Savings,
+    ),
   );
 
   /** undefined: dialog closed; null: adding; a GIC: editing it. */
@@ -659,13 +668,24 @@ export class InvestmentsComponent {
     return formatTimeLeft(days);
   }
 
-  /** "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable". The note has its own line. */
+  /** What deleting the GIC changes: with a cash account, its transactions go too. */
+  deleteMessage(gic: GicOutputDto): string {
+    return gic.cashAccountName
+      ? `Its transactions in ${gic.cashAccountName} go too, and the statement lines that they replaced come back.`
+      : 'Only this record goes. Your accounts and transactions do not change.';
+  }
+
+  /**
+   * "EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 · Cashable · Cash account: Chequing". The note has its own
+   * line.
+   */
   describe(gic: GicOutputDto): string {
     return [
       gic.accountName,
       GIC_INTEREST_LABELS[gic.interest],
       `${formatDay(gic.startDate)} to ${formatDay(gic.maturityDate)}`,
       ...(gic.cashable ? ['Cashable'] : []),
+      ...(gic.cashAccountName ? [`Cash account: ${gic.cashAccountName}`] : []),
     ].join(' · ');
   }
 

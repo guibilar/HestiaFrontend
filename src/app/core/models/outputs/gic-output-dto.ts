@@ -36,6 +36,9 @@ export interface GicOutputDto {
   renewedFromId?: string | null;
   /** The GIC that renews this one, or null: at maturity the money comes back. */
   renewedToId?: string | null;
+  /** The chequing or savings account that the money comes from and goes back to: Money adds the payments there. */
+  cashAccountId?: string | null;
+  cashAccountName?: string | null;
 }
 
 /** What matures in one calendar year. */
