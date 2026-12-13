@@ -130,6 +130,18 @@ describe('InvestmentsComponent', () => {
     expect(root().querySelectorAll('canvas').length).toBe(2);
   });
 
+  it('shows a note on its own line, with all of it in the tooltip', async () => {
+    const note = 'Renews by itself; call 30 days before. '.repeat(10).trim();
+    await load(ladder, [gic({ note })]);
+
+    const line = root().querySelector<HTMLElement>('.gic-note')!;
+    expect(line.textContent?.trim()).toBe(note);
+    expect(line.title).toBe(note);
+    expect(text(root().querySelector('[aria-label="GICs"] li .text-body-secondary')!)).toBe(
+      'EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029',
+    );
+  });
+
   it('says where to start when there are no GICs', async () => {
     await load(empty, []);
 
