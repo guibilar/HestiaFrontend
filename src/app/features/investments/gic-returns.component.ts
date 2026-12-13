@@ -65,15 +65,19 @@ export function formatReturn(rate: number | null): string {
                       >
                     }
                   </span>
-                  <span
-                    class="text-nowrap"
-                    [attr.aria-label]="
-                      rate(line.nominal) + ' a year, ' + rate(line.real) + ' after inflation'
-                    "
-                  >
-                    {{ rate(line.nominal) }}
-                    <span class="text-body-secondary">→ {{ rate(line.real) }}</span>
-                  </span>
+                  @if (line.nominal === null) {
+                    <span class="text-nowrap text-body-secondary">Too new</span>
+                  } @else {
+                    <span
+                      class="text-nowrap"
+                      [attr.aria-label]="
+                        rate(line.nominal) + ' a year, ' + rate(line.real) + ' after inflation'
+                      "
+                    >
+                      {{ rate(line.nominal) }}
+                      <span class="text-body-secondary">→ {{ rate(line.real) }}</span>
+                    </span>
+                  }
                 </li>
               }
             </ul>

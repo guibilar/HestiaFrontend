@@ -76,7 +76,7 @@ describe('GicReturnsComponent', () => {
     expect(items[0].textContent).toContain('3.00%');
     expect(items[0].textContent).toContain('-0.26%');
     // A GIC that started today has no return yet.
-    expect(items[1].textContent).toContain('–');
+    expect(items[1].textContent).toContain('Too new');
     expect(root().textContent).toContain('to October 2026');
   });
 
