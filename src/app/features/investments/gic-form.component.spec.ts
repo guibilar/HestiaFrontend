@@ -101,6 +101,39 @@ describe('GicFormComponent', () => {
     ]);
   });
 
+  it('keeps a chosen term when the start date changes, and drops it for a typed maturity', async () => {
+    create(null, [account('a1', 'Brokerage')]);
+    component.form.controls.startDate.setValue('2026-10-15');
+    component.setTerm(2);
+    await fixture.whenStable();
+    const pressed = () =>
+      Array.from(root().querySelectorAll('button[aria-pressed="true"]')).map((b) =>
+        b.textContent?.trim(),
+      );
+    expect(pressed()).toEqual(['2 years']);
+
+    component.form.controls.startDate.setValue('2027-01-05');
+    expect(component.form.controls.maturityDate.value).toBe('2029-01-05');
+
+    component.form.controls.maturityDate.setValue('2029-06-30');
+    component.form.controls.startDate.setValue('2027-02-01');
+    await fixture.whenStable();
+    expect(component.form.controls.maturityDate.value).toBe('2029-06-30');
+    expect(pressed()).toEqual([]);
+  });
+
+  it('says what is missing when "Add GIC" is clicked on an empty form', async () => {
+    create(null, [account('a1', 'Brokerage')]);
+
+    root().querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+
+    expect(submitted).toEqual([]);
+    expect(root().querySelector('#gic-issuer')!.classList).toContain('is-invalid');
+    expect(root().querySelector('#gic-maturity')!.classList).toContain('is-invalid');
+    expect(root().textContent).toContain('Choose a maturity date, or a term.');
+  });
+
   it('refuses a maturity that is not after the start, or more than ten years later', () => {
     create(null, [account('a1', 'Brokerage')]);
     component.form.patchValue({
