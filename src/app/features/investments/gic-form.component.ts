@@ -3,10 +3,12 @@ import {
   Component,
   OnInit,
   computed,
+  signal,
   inject,
   input,
   output,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -169,14 +171,28 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
             id="gic-maturity"
             class="form-control"
             formControlName="maturityDate"
-            [class.is-invalid]="termError() !== null && form.controls.maturityDate.touched"
+            [class.is-invalid]="
+              (termError() !== null || form.controls.maturityDate.invalid) &&
+              form.controls.maturityDate.touched
+            "
           />
+          <div class="invalid-feedback">
+            @if (termError() === null) {
+              Choose a maturity date, or a term.
+            }
+          </div>
         </div>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
         <span class="small text-body-secondary me-1">Term:</span>
         @for (years of termChoices; track years) {
-          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="setTerm(years)">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [class.active]="term() === years"
+            [attr.aria-pressed]="term() === years"
+            (click)="setTerm(years)"
+          >
             {{ years }} {{ years === 1 ? 'year' : 'years' }}
           </button>
         }
@@ -217,7 +233,8 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
 
       <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 border-top pt-3">
         <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">Cancel</button>
-        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || saving()">
+        <!-- Not disabled for an invalid form: a click then shows what is missing. -->
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
           {{ saving() ? 'Saving…' : isEditing() ? 'Save' : 'Add GIC' }}
         </button>
       </div>
@@ -269,6 +286,22 @@ export class GicFormComponent implements OnInit {
     { validators: termOfTheGic },
   );
 
+  /** The term in whole years that the two dates make, if they make one of the choices. */
+  readonly term = signal<number | null>(null);
+
+  constructor() {
+    const { startDate, maturityDate } = this.form.controls;
+    // A term that was chosen stays the term: a new start date moves the maturity with it.
+    startDate.valueChanges.pipe(takeUntilDestroyed()).subscribe((start) => {
+      const term = this.term();
+      if (term !== null && start) maturityDate.setValue(addYears(start, term));
+    });
+    // A maturity that was typed is not a chosen term, unless it is the same day.
+    maturityDate.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((maturity) => this.term.set(this.termOf(startDate.value, maturity)));
+  }
+
   ngOnInit(): void {
     const gic = this.gic();
     if (gic) {
@@ -290,6 +323,11 @@ export class GicFormComponent implements OnInit {
   setTerm(years: number): void {
     const start = this.form.controls.startDate.value;
     if (start) this.form.controls.maturityDate.setValue(addYears(start, years));
+  }
+
+  private termOf(start: string, maturity: string): number | null {
+    if (!start || !maturity) return null;
+    return this.termChoices.find((years) => addYears(start, years) === maturity) ?? null;
   }
 
   accountLabel(account: AccountOutputDto): string {
