@@ -34,6 +34,7 @@ import { gicLadderChart, gicYearsChart } from './gic-charts';
 import { GicFormComponent } from './gic-form.component';
 import { GicInsuranceComponent } from './gic-insurance.component';
 import { GicPaymentsComponent } from './gic-payments.component';
+import { GicReturnsComponent } from './gic-returns.component';
 import { GicTaxComponent } from './gic-tax.component';
 import { LadderPlannerComponent } from './ladder-planner.component';
 
@@ -67,6 +68,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
     GicFormComponent,
     GicInsuranceComponent,
     GicPaymentsComponent,
+    GicReturnsComponent,
     GicTaxComponent,
     IconComponent,
     LadderPlannerComponent,
@@ -240,6 +242,8 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
         @if (taxYears(); as years) {
           <app-gic-tax [firstYear]="years.first" [lastYear]="years.last" [version]="version()" />
         }
+
+        <app-gic-returns [version]="version()" [canWrite]="canWrite()" />
 
         @if (events(); as events) {
           @if (events.length > 0) {

@@ -9,6 +9,7 @@ import {
   GicLadderPreview,
   GicLadderReport,
   GicOutputDto,
+  GicReturnsReport,
   GicTaxReport,
 } from '../models/outputs/gic-output-dto';
 
@@ -57,6 +58,11 @@ export class GicRepository {
   getTax(year?: number): Observable<GicTaxReport> {
     const params = year === undefined ? undefined : { year };
     return this.http.get<GicTaxReport>(`${API_BASE_URL}/Reports/gic-tax`, { params });
+  }
+
+  /** What the GICs that are bought earned a year (XIRR), before and after inflation. */
+  getReturns(): Observable<GicReturnsReport> {
+    return this.http.get<GicReturnsReport>(`${API_BASE_URL}/Reports/gic-returns`);
   }
 
   getInsurance(): Observable<GicInsuranceReport> {
