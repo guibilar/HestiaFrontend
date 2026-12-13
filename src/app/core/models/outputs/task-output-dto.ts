@@ -28,6 +28,8 @@ export interface TaskRepeatDto {
 export const DOCUMENT_LINK = 'Documents.Document';
 /** The link kind of a finance transaction. */
 export const TRANSACTION_LINK = 'Money.Transaction';
+/** A link from a task to a GIC, for example a reminder to renew it before its maturity. */
+export const GIC_LINK = 'Money.Gic';
 
 /** A link from a task to something in another module, for example a document. */
 export interface TaskLinkDto {

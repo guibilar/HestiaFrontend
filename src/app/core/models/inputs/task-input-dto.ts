@@ -14,7 +14,7 @@ export interface TaskDetailsInputDto {
   sortOrder?: number | null;
 }
 
-/** A new link: `Documents.Document` or `Money.Transaction`, with the id of the thing. */
+/** A new link: `Documents.Document`, `Money.Transaction` or `Money.Gic`, with the id of the thing. */
 export interface TaskLinkInputDto {
   kind: string;
   targetId: string;

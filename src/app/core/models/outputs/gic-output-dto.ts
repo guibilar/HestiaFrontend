@@ -32,6 +32,10 @@ export interface GicOutputDto {
   totalInterest: number;
   /** The effective annual yield in percent. */
   annualYield: number;
+  /** The GIC that this one renews, or null. Not sent by a server from before renewals. */
+  renewedFromId?: string | null;
+  /** The GIC that renews this one, or null: at maturity the money comes back. */
+  renewedToId?: string | null;
 }
 
 /** What matures in one calendar year. */

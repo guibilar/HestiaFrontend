@@ -6,11 +6,13 @@ import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip }
 import { BaseChartDirective } from 'ng2-charts';
 import { AccountRepository } from '../../core/api/account-repository';
 import { GicRepository } from '../../core/api/gic-repository';
+import { TaskRepository } from '../../core/api/task-repository';
 import { AuthService } from '../../core/auth/auth.service';
 import { GicStatus } from '../../core/models/enums/gic';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
 import { GicOutputDto } from '../../core/models/outputs/gic-output-dto';
+import { GIC_LINK, TaskSummaryDto } from '../../core/models/outputs/task-output-dto';
 import { ThemeService } from '../../core/theme/theme.service';
 import { chartTheme } from '../../shared/charts/chart-theme';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -22,6 +24,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
 import { StatCardComponent } from '../../shared/ui/stat-card/stat-card.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { PLAN_LABELS, holdsSavings } from '../../shared/utils/account-labels';
+import { isoDay } from '../../shared/utils/date-presets';
 import { formatCurrency, formatDay } from '../../shared/utils/format';
 import { GIC_INTEREST_LABELS, formatRate, formatTimeLeft } from '../../shared/utils/gic-labels';
 import { conflictDetail, validationDetail } from '../../shared/utils/problem-detail';
@@ -30,6 +33,19 @@ import { gicLadderChart, gicYearsChart } from './gic-charts';
 import { GicFormComponent } from './gic-form.component';
 import { GicPaymentsComponent } from './gic-payments.component';
 import { LadderPlannerComponent } from './ladder-planner.component';
+
+/** From how many days before its maturity a GIC can be renewed. */
+export const RENEW_DAYS = 90;
+
+/** How many days before the maturity a reminder is due. */
+export const REMINDER_DAYS = 7;
+
+/** The day of a reminder: a week before the maturity, or today when that day is over. Both are "2026-10-15". */
+export function reminderDay(maturity: string, today: string): string {
+  const [year, month, date] = maturity.split('-').map(Number);
+  const day = new Date(Date.UTC(year, month - 1, date - REMINDER_DAYS)).toISOString().slice(0, 10);
+  return day < today ? today : day;
+}
 
 Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
 
@@ -234,6 +250,12 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                         planLabels[gic.plan]
                       }}</span>
                     }
+                    @if (gic.renewedFromId) {
+                      <span
+                        class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1"
+                        >Renewal</span
+                      >
+                    }
                     @if (gic.status !== Status.Active) {
                       <span
                         class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1"
@@ -245,6 +267,47 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                   @if (gic.note) {
                     <div class="gic-note small text-body-secondary" [title]="gic.note">
                       {{ gic.note }}
+                    </div>
+                  }
+                  @let reminder = reminderOf(gic);
+                  @if (renewalOf(gic); as renewal) {
+                    <div class="small text-body-secondary" data-testid="renewed-to">
+                      Renewed: {{ renewal.issuer }} at {{ rate(renewal.rate) }} from
+                      {{ day(renewal.startDate) }}
+                    </div>
+                  }
+                  <!-- With a renewal the decision is made: only a reminder that is still open shows. -->
+                  @if (reminder || canRenew(gic) || canRemind(gic)) {
+                    <div class="gic-actions small d-flex flex-wrap align-items-center">
+                      @if (canRenew(gic)) {
+                        <button
+                          type="button"
+                          class="btn btn-link btn-sm p-0"
+                          [attr.aria-label]="'Renew the GIC of ' + gic.issuer"
+                          (click)="renewing.set(gic)"
+                        >
+                          Renew
+                        </button>
+                      }
+                      @if (reminder) {
+                        <a
+                          class="d-inline-flex align-items-center gap-1"
+                          [routerLink]="['/tasks', reminder.id]"
+                          [attr.aria-label]="reminderLabel(reminder, gic)"
+                        >
+                          <app-icon name="bell" [size]="14" /> {{ reminderText(reminder) }}
+                        </a>
+                      } @else if (canRemind(gic)) {
+                        <button
+                          type="button"
+                          class="btn btn-link btn-sm p-0"
+                          [attr.aria-label]="'Remind me about the GIC of ' + gic.issuer"
+                          [disabled]="reminding() === gic.id"
+                          (click)="remind(gic)"
+                        >
+                          Remind me
+                        </button>
+                      }
                     </div>
                   }
                   @if (gic.status === Status.Active) {
@@ -290,8 +353,9 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
         </div>
         <p class="small text-body-secondary mt-2 mb-0">
           The values follow the rate and the dates of each GIC. An issuer can count days in another
-          way, so a value can differ from its statement by some cents. The GICs are not in
-          <a routerLink="/money/net-worth">Net worth</a> yet.
+          way, so a value can differ from its statement by some cents. A GIC counts in
+          <a routerLink="/money/net-worth">Net worth</a> from its start to the day before its
+          maturity. Renew it on its maturity date, and the net worth keeps the money.
         </p>
       }
     } @else {
@@ -307,6 +371,24 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
             [saving]="saving()"
             (submitGic)="onFormSubmit($event)"
             (cancelled)="editing.set(undefined)"
+          />
+        } @else if (accounts.error()) {
+          <app-error-state message="Could not load the accounts." (retry)="accounts.reload()" />
+        } @else {
+          <app-skeleton [lines]="4" height="2rem" />
+        }
+      </app-modal>
+    }
+
+    @if (renewing(); as old) {
+      <app-modal [title]="'Renew the GIC of ' + old.issuer" (closed)="renewing.set(null)">
+        @if (accounts.hasValue()) {
+          <app-gic-form
+            [renews]="old"
+            [accounts]="holdingAccounts()"
+            [saving]="saving()"
+            (submitGic)="onRenewSubmit($event)"
+            (cancelled)="renewing.set(null)"
           />
         } @else if (accounts.error()) {
           <app-error-state message="Could not load the accounts." (retry)="accounts.reload()" />
@@ -340,6 +422,7 @@ export class InvestmentsComponent {
   protected readonly canWrite = inject(AuthService).canWrite;
   private readonly gicRepository = inject(GicRepository);
   private readonly accountRepository = inject(AccountRepository);
+  private readonly taskRepository = inject(TaskRepository);
   private readonly theme = inject(ThemeService);
   private readonly toasts = inject(ToastService);
 
@@ -349,6 +432,23 @@ export class InvestmentsComponent {
   /** What the issuers pay in the next twelve months. When it does not load, its card does not show. */
   private readonly coming = rxResource({ stream: () => this.gicRepository.getComingEvents() });
   readonly events = keptValueOf(this.coming);
+  /** The open tasks about GICs. When they do not load, the page shows no reminders and does not offer one. */
+  private readonly tasks = rxResource({
+    stream: () => this.taskRepository.listOpenWithLink(GIC_LINK),
+  });
+  private readonly openTasks = keptValueOf(this.tasks);
+  /** The first reminder (by due date) of each GIC, by GIC id. Undefined while the tasks are not there. */
+  private readonly reminders = computed(() => {
+    const tasks = this.openTasks();
+    if (!tasks) return undefined;
+    const byGic = new Map<string, TaskSummaryDto>();
+    for (const task of tasks) {
+      for (const link of task.links) {
+        if (link.kind === GIC_LINK && !byGic.has(link.targetId)) byGic.set(link.targetId, task);
+      }
+    }
+    return byGic;
+  });
   readonly report = keptValueOf(this.ladder);
   private readonly loaded = keptValueOf(this.gics);
   /**
@@ -370,6 +470,10 @@ export class InvestmentsComponent {
 
   /** undefined: dialog closed; null: adding; a GIC: editing it. */
   readonly editing = signal<GicOutputDto | null | undefined>(undefined);
+  /** The GIC whose renewal is in the dialog. */
+  readonly renewing = signal<GicOutputDto | null>(null);
+  /** The id of the GIC whose reminder is on its way to the server. */
+  readonly reminding = signal<string | null>(null);
   readonly deleting = signal<GicOutputDto | null>(null);
   readonly planning = signal(false);
   readonly saving = signal(false);
@@ -396,6 +500,116 @@ export class InvestmentsComponent {
     this.ladder.reload();
     this.gics.reload();
     this.coming.reload();
+    this.tasks.reload();
+  }
+
+  /** The GIC that renews this one, when the list has it. */
+  renewalOf(gic: GicOutputDto): GicOutputDto | undefined {
+    return gic.renewedToId
+      ? this.loaded()?.find((other) => other.id === gic.renewedToId)
+      : undefined;
+  }
+
+  reminderOf(gic: GicOutputDto): TaskSummaryDto | undefined {
+    return this.reminders()?.get(gic.id);
+  }
+
+  /**
+   * A renewal is for a GIC whose money comes back soon (in RENEW_DAYS days or fewer) or is back, and that has none.
+   * Years before the maturity the new rate is not known.
+   */
+  canRenew(gic: GicOutputDto): boolean {
+    if (!this.canWrite() || gic.renewedToId) return false;
+    return (
+      gic.status === GicStatus.Matured ||
+      (gic.status === GicStatus.Active && gic.daysToMaturity <= RENEW_DAYS)
+    );
+  }
+
+  /** A reminder is for a GIC that runs and has no renewal: a matured one needs the decision now. */
+  canRemind(gic: GicOutputDto): boolean {
+    return (
+      this.canWrite() &&
+      !gic.renewedToId &&
+      gic.status === GicStatus.Active &&
+      this.reminders() !== undefined
+    );
+  }
+
+  /** "Reminder on Dec 25, 2028", or "Reminder" for a task without a due date. */
+  reminderText(task: TaskSummaryDto): string {
+    return task.dueOn ? `Reminder ${this.due(task)}` : 'Reminder';
+  }
+
+  /** The visible text first, so that voice control finds the link by it. */
+  reminderLabel(task: TaskSummaryDto, gic: GicOutputDto): string {
+    return `${this.reminderText(task)} for the GIC of ${gic.issuer}`;
+  }
+
+  /** "on Dec 25, 2028", or nothing for a task without a due date. */
+  due(task: TaskSummaryDto): string {
+    return task.dueOn ? `on ${formatDay(task.dueOn)}` : '';
+  }
+
+  /** Adds a task a week before the maturity (today, when that day is over), linked to the GIC. */
+  remind(gic: GicOutputDto): void {
+    if (this.reminding()) return;
+    const dueOn = reminderDay(gic.maturityDate, isoDay(new Date()));
+    this.reminding.set(gic.id);
+    this.taskRepository
+      .create({
+        title: `Renew or cash out the ${gic.issuer} GIC`,
+        notes: `It matures on ${formatDay(gic.maturityDate)} in ${gic.accountName}. Compare rates, then renew it or take the money.`,
+        dueOn,
+        tags: [],
+        repeat: null,
+        links: [{ kind: GIC_LINK, targetId: gic.id }],
+      })
+      .subscribe({
+        next: () => {
+          this.reminding.set(null);
+          this.tasks.reload();
+          this.toasts.success(`Added a reminder for ${formatDay(dueOn)} to Tasks`);
+        },
+        error: (error: unknown) => {
+          this.reminding.set(null);
+          this.reload();
+          this.toasts.error(validationDetail(error, 'Could not add the reminder.'));
+        },
+      });
+  }
+
+  onRenewSubmit(input: GicInputDto): void {
+    const old = this.renewing();
+    if (this.saving() || !old) return;
+    this.saving.set(true);
+    this.gicRepository.renew(old.id, input).subscribe({
+      next: (gic) => {
+        this.saving.set(false);
+        this.renewing.set(null);
+        this.reload();
+        this.toasts.success(
+          gic.issuer === old.issuer
+            ? `Renewed the GIC of ${old.issuer}`
+            : `Renewed the GIC of ${old.issuer} with ${gic.issuer}`,
+        );
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        if (error instanceof HttpErrorResponse && (error.status === 404 || error.status === 409)) {
+          // Deleted or renewed in another tab or on another device: the list shows what is true now.
+          this.renewing.set(null);
+          this.reload();
+          this.toasts.error(
+            error.status === 404
+              ? `The GIC of ${old.issuer} does not exist any more.`
+              : conflictDetail(error, `The GIC of ${old.issuer} has a renewal already.`),
+          );
+          return;
+        }
+        this.toasts.error(validationDetail(error, 'Could not renew the GIC.'));
+      },
+    });
   }
 
   format(amount: number): string {

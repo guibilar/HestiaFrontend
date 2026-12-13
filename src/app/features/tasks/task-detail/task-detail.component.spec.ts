@@ -25,6 +25,7 @@ import { signInAsReadOnly } from '../../../testing/test-auth';
 import { TASK_ID, TODAY, testTask } from '../../../testing/test-tasks';
 import { LinkedItemsComponent } from '../../home/linked-items/linked-items.component';
 import { LinkedPeopleComponent } from '../../people/linked-people/linked-people.component';
+import { gic } from '../../investments/gic.fixture';
 
 /** The Home items section has its own tests (LinkedItemsComponent); here it only shows what it got. */
 @Component({
@@ -123,6 +124,7 @@ describe('TaskDetailComponent', () => {
           { path: 'tasks', children: [] },
           { path: 'documents/:id', children: [] },
           { path: 'money/transactions', children: [] },
+          { path: 'money/investments', children: [] },
         ]),
         provideLocationMocks(),
         { provide: TaskCountsService, useValue: { today: signal(TODAY), overdue: signal(0) } },
@@ -281,6 +283,23 @@ describe('TaskDetailComponent', () => {
     ]);
     const links = rows.map((row) => row.querySelector('a')!.getAttribute('href'));
     expect(links).toEqual([`/documents/${DOC_ID}`, `/money/transactions?id=${TX_ID}`]);
+  });
+
+  it('shows a linked GIC, and says so when Money does not have it any more', async () => {
+    const gicLink = { id: 'link-gic', kind: 'Money.Gic', targetId: 'g1', createdAt: '' };
+    const gone = { ...gicLink, id: 'link-gone', targetId: 'g9' };
+    await harness.navigateByUrl('/tasks/' + TASK_ID, TaskDetailComponent);
+    await answer(testTask({ links: [gicLink, gone] }));
+    TestBed.tick();
+    for (const request of http.match('/api/Gics')) request.flush([gic()]);
+    await render();
+
+    const rows = Array.from(root().querySelectorAll<HTMLElement>('[data-testid="links"] li'));
+    expect(rows.map((row) => row.innerText.replace(/\s+/g, ' ').trim())).toEqual([
+      'EQ Bank GIC · 5% Matures on Jan 1, 2029 · EQ TFSA $11,576.25',
+      'A GIC that Money does not know any more',
+    ]);
+    expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/money/investments');
   });
 
   it('says so when a linked document is gone', async () => {

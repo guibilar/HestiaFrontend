@@ -24,7 +24,9 @@ import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import { TEXT_LIMITS } from '../../core/models/text-limits';
 import { PLAN_LABELS } from '../../shared/utils/account-labels';
 import { cents } from '../../shared/utils/cents';
+import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { isoDay } from '../../shared/utils/date-presets';
+import { formatDay } from '../../shared/utils/format';
 import { GIC_INTERESTS, GIC_INTEREST_LABELS } from '../../shared/utils/gic-labels';
 
 const NOT_BLANK = Validators.pattern(/\S/);
@@ -66,12 +68,29 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
   return Math.abs(Math.round(value * 1000) - value * 1000) < 1e-6 ? null : { decimals: true };
 }
 
-/** Adds a GIC, or edits one. The account is a savings or investment account: its plan is the plan of the GIC. */
+/** The term of a GIC in whole years (1 to 10), or null when its dates do not make whole years. */
+export function wholeYears(start: string, maturity: string): number | null {
+  for (let years = 1; years <= MAX_TERM_YEARS; years++) {
+    if (addYears(start, years) === maturity) return years;
+  }
+  return null;
+}
+
+/**
+ * Adds a GIC, edits one, or renews one: the form of a new GIC that starts with the money and the terms of the GIC
+ * that matures, without its rate. The account is a savings or investment account: its plan is the plan of the GIC.
+ */
 @Component({
   selector: 'app-gic-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MoneyPipe],
   template: `
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      @if (renews(); as old) {
+        <p class="small text-body-secondary" data-testid="renewal-hint">
+          {{ old.issuer }} pays {{ old.maturityValue | money }} on {{ day(old.maturityDate) }}. Say
+          where that money goes. Change the principal if you add money or take some out.
+        </p>
+      }
       <div class="mb-3">
         <label for="gic-issuer" class="form-label">Issuer *</label>
         <input
@@ -145,7 +164,13 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
               [class.is-invalid]="form.controls.rate.invalid && form.controls.rate.touched"
             />
             <span class="input-group-text">%</span>
-            <div class="invalid-feedback">From 0 to 30, at most 3 decimals.</div>
+            <div class="invalid-feedback">
+              @if (form.controls.rate.hasError('required')) {
+                Enter the rate.
+              } @else {
+                From 0 to 30, at most 3 decimals.
+              }
+            </div>
           </div>
         </div>
       </div>
@@ -158,11 +183,17 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
             id="gic-start"
             class="form-control"
             formControlName="startDate"
-            [min]="firstStart"
+            [min]="renews()?.maturityDate ?? firstStart"
             [max]="lastStart"
             [class.is-invalid]="form.controls.startDate.invalid && form.controls.startDate.touched"
           />
-          <div class="invalid-feedback">A date from 1900 to 2200.</div>
+          <div class="invalid-feedback">
+            @if (form.controls.startDate.hasError('beforeMaturity')) {
+              A renewal starts when the GIC matures ({{ day(renews()!.maturityDate) }}) or later.
+            } @else {
+              A date from 1900 to 2200.
+            }
+          </div>
         </div>
         <div class="col-6">
           <label for="gic-maturity" class="form-label">Matures *</label>
@@ -235,7 +266,7 @@ function threeDecimals(control: AbstractControl<number | null>): ValidationError
         <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">Cancel</button>
         <!-- Not disabled for an invalid form: a click then shows what is missing. -->
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
-          {{ saving() ? 'Saving…' : isEditing() ? 'Save' : 'Add GIC' }}
+          {{ saving() ? 'Saving…' : isEditing() ? 'Save' : renews() ? 'Renew' : 'Add GIC' }}
         </button>
       </div>
     </form>
@@ -246,6 +277,8 @@ export class GicFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
 
   readonly gic = input<GicOutputDto | null>(null);
+  /** The GIC that the new one renews. Not with [gic]. */
+  readonly renews = input<GicOutputDto | null>(null);
   /** The savings and investment accounts. */
   readonly accounts = input.required<AccountOutputDto[]>();
   readonly saving = input(false);
@@ -304,11 +337,35 @@ export class GicFormComponent implements OnInit {
 
   ngOnInit(): void {
     const gic = this.gic();
+    const old = this.renews();
     if (gic) {
       this.form.patchValue({ ...gic, note: gic.note ?? '' });
+    } else if (old) {
+      const { startDate } = this.form.controls;
+      startDate.addValidators((control) =>
+        control.value && control.value < old.maturityDate ? { beforeMaturity: true } : null,
+      );
+      // The money of the old GIC, from the day that it is free. The rate is new: it stays empty.
+      this.form.patchValue({
+        issuer: old.issuer,
+        // An account that was deleted or changed its type is not a choice.
+        accountId: this.accounts().some((account) => account.id === old.accountId)
+          ? old.accountId
+          : '',
+        principal: old.maturityValue,
+        startDate: old.maturityDate,
+        interest: old.interest,
+        cashable: old.cashable,
+      });
+      const years = wholeYears(old.startDate, old.maturityDate);
+      if (years !== null) this.setTerm(years);
     } else if (this.accounts().length === 1) {
       this.form.controls.accountId.setValue(this.accounts()[0].id);
     }
+  }
+
+  day(value: string): string {
+    return formatDay(value);
   }
 
   /** What is wrong with the two dates, or null. */
