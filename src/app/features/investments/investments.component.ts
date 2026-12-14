@@ -1,7 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { AccountRepository } from '../../core/api/account-repository';
@@ -9,7 +19,8 @@ import { GicRepository } from '../../core/api/gic-repository';
 import { TaskRepository } from '../../core/api/task-repository';
 import { AuthService } from '../../core/auth/auth.service';
 import { AccountType } from '../../core/models/enums/account-type';
-import { GicStatus } from '../../core/models/enums/gic';
+import { GicKind, GicStatus } from '../../core/models/enums/gic';
+import { MONEY_GIC_LINK } from '../../core/models/outputs/document-output-dto';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
 import { GicOutputDto } from '../../core/models/outputs/gic-output-dto';
@@ -27,9 +38,15 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
 import { PLAN_LABELS, holdsSavings } from '../../shared/utils/account-labels';
 import { isoDay } from '../../shared/utils/date-presets';
 import { formatCurrency, formatDay } from '../../shared/utils/format';
-import { GIC_INTEREST_LABELS, formatRate, formatTimeLeft } from '../../shared/utils/gic-labels';
+import {
+  GIC_INTEREST_LABELS,
+  formatRate,
+  formatTimeLeft,
+  kindLabel,
+} from '../../shared/utils/gic-labels';
 import { conflictDetail, validationDetail } from '../../shared/utils/problem-detail';
 import { keptValueOf } from '../../shared/utils/resource-value';
+import { TransactionDocumentsComponent } from '../documents/transaction-documents/transaction-documents.component';
 import { gicLadderChart, gicYearsChart } from './gic-charts';
 import { GicFormComponent } from './gic-form.component';
 import { GicInsuranceComponent } from './gic-insurance.component';
@@ -43,6 +60,20 @@ export const RENEW_DAYS = 90;
 
 /** How many days before the maturity a reminder is due. */
 export const REMINDER_DAYS = 7;
+
+/** "2026-10-15" plus some days. */
+function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
+}
+
+/** The days a GIC can be cashed on: after its start, before its maturity, and not after today. Null when none. */
+export function cashOutDays(gic: GicOutputDto, today: string): { min: string; max: string } | null {
+  const min = addDays(gic.startDate, 1);
+  const lastDay = addDays(gic.maturityDate, -1);
+  const max = today < lastDay ? today : lastDay;
+  return min <= max ? { min, max } : null;
+}
 
 /** The day of a reminder: a week before the maturity, or today when that day is over. Both are "2026-10-15". */
 export function reminderDay(maturity: string, today: string): string {
@@ -75,6 +106,7 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
     ModalComponent,
     SkeletonComponent,
     StatCardComponent,
+    TransactionDocumentsComponent,
   ],
   styleUrl: './investments.component.scss',
   template: `
@@ -256,11 +288,21 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
             @for (gic of all(); track gic.id) {
               <li
                 class="gic-row d-flex align-items-center gap-2 gap-sm-3"
+                [id]="'gic-' + gic.id"
                 [class.is-matured]="gic.status === Status.Matured"
+                [class.is-highlighted]="gic.id === highlighted()"
+                [attr.aria-current]="gic.id === highlighted() ? 'true' : null"
               >
                 <div class="gic-main flex-grow-1 min-w-0">
                   <div class="fw-medium text-truncate">
                     {{ gic.issuer }} · {{ rate(gic.rate) }}
+                    @if (gic.kind && gic.kind !== Kind.Gic) {
+                      <span
+                        class="badge rounded-pill bg-info-subtle text-info-emphasis me-1"
+                        data-testid="gic-kind"
+                        >{{ kindBadge(gic) }}</span
+                      >
+                    }
                     @if (gic.plan !== Plan.None) {
                       <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{
                         planLabels[gic.plan]
@@ -275,7 +317,13 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                     @if (gic.status !== Status.Active) {
                       <span
                         class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1"
-                        >{{ gic.status === Status.Matured ? 'Matured' : 'Not started' }}</span
+                        >{{
+                          gic.cashedOn
+                            ? 'Cashed early'
+                            : gic.status === Status.Matured
+                              ? 'Matured'
+                              : 'Not started'
+                        }}</span
                       >
                     }
                   </div>
@@ -293,39 +341,66 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
                     </div>
                   }
                   <!-- With a renewal the decision is made: only a reminder that is still open shows. -->
-                  @if (reminder || canRenew(gic) || canRemind(gic)) {
-                    <div class="gic-actions small d-flex flex-wrap align-items-center">
-                      @if (canRenew(gic)) {
-                        <button
-                          type="button"
-                          class="btn btn-link btn-sm p-0"
-                          [attr.aria-label]="'Renew the GIC of ' + gic.issuer"
-                          (click)="renewing.set(gic)"
-                        >
-                          Renew
-                        </button>
-                      }
-                      @if (reminder) {
-                        <a
-                          class="d-inline-flex align-items-center gap-1"
-                          [routerLink]="['/tasks', reminder.id]"
-                          [attr.aria-label]="reminderLabel(reminder, gic)"
-                        >
-                          <app-icon name="bell" [size]="14" /> {{ reminderText(reminder) }}
-                        </a>
-                      } @else if (canRemind(gic)) {
-                        <button
-                          type="button"
-                          class="btn btn-link btn-sm p-0"
-                          [attr.aria-label]="'Remind me about the GIC of ' + gic.issuer"
-                          [disabled]="reminding() === gic.id"
-                          (click)="remind(gic)"
-                        >
-                          Remind me
-                        </button>
-                      }
-                    </div>
-                  }
+                  <div class="gic-actions small d-flex flex-wrap align-items-center">
+                    @if (canRenew(gic)) {
+                      <button
+                        type="button"
+                        class="btn btn-link btn-sm p-0"
+                        [attr.aria-label]="'Renew the GIC of ' + gic.issuer"
+                        (click)="renewing.set(gic)"
+                      >
+                        Renew
+                      </button>
+                    }
+                    @if (canCashOut(gic)) {
+                      <button
+                        type="button"
+                        class="btn btn-link btn-sm p-0"
+                        [attr.aria-label]="'Cash out the GIC of ' + gic.issuer"
+                        (click)="startCashOut(gic)"
+                      >
+                        Cash out
+                      </button>
+                    }
+                    @if (canUndoCashOut(gic)) {
+                      <button
+                        type="button"
+                        class="btn btn-link btn-sm p-0"
+                        [attr.aria-label]="'Undo the cash out of the GIC of ' + gic.issuer"
+                        [disabled]="cashing()"
+                        (click)="undoCashOut(gic)"
+                      >
+                        Undo cash out
+                      </button>
+                    }
+                    @if (reminder) {
+                      <a
+                        class="d-inline-flex align-items-center gap-1"
+                        [routerLink]="['/tasks', reminder.id]"
+                        [attr.aria-label]="reminderLabel(reminder, gic)"
+                      >
+                        <app-icon name="bell" [size]="14" /> {{ reminderText(reminder) }}
+                      </a>
+                    } @else if (canRemind(gic)) {
+                      <button
+                        type="button"
+                        class="btn btn-link btn-sm p-0"
+                        [attr.aria-label]="'Remind me about the GIC of ' + gic.issuer"
+                        [disabled]="reminding() === gic.id"
+                        (click)="remind(gic)"
+                      >
+                        Remind me
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-link btn-sm p-0"
+                      [attr.aria-label]="'Documents of the GIC of ' + gic.issuer"
+                      (click)="documentsOf.set(gic)"
+                    >
+                      Documents
+                    </button>
+                  </div>
                   @if (gic.status === Status.Active) {
                     <div
                       class="progress gic-progress mt-1"
@@ -416,6 +491,57 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
       </app-modal>
     }
 
+    @if (cashingOut(); as gic) {
+      <app-modal
+        [title]="'Cash out the ' + kind(gic) + ' of ' + gic.issuer"
+        (closed)="cashingOut.set(null)"
+      >
+        @let days = cashOutRange(gic);
+        <form (submit)="$event.preventDefault(); confirmCashOut(gic)" novalidate>
+          <div class="mb-3">
+            <label for="cash-out-date" class="form-label">Cashed on *</label>
+            <input
+              type="date"
+              id="cash-out-date"
+              class="form-control"
+              aria-describedby="cash-out-hint"
+              [min]="days?.min ?? ''"
+              [max]="days?.max ?? ''"
+              [value]="cashOutDay()"
+              [class.is-invalid]="cashOutError()"
+              (input)="cashOutDay.set($any($event.target).value)"
+            />
+            @if (cashOutError(); as error) {
+              <div class="invalid-feedback">{{ error }}</div>
+            }
+            <div id="cash-out-hint" class="form-text">
+              The term then ends on that day. Money counts the interest at
+              {{ rate(gic.rate) }} up to it. If the issuer paid less, edit the rate.
+            </div>
+          </div>
+          <div
+            class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 border-top pt-3"
+          >
+            <button type="button" class="btn btn-secondary" (click)="cashingOut.set(null)">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="cashing()">
+              {{ cashing() ? 'Saving…' : 'Cash out' }}
+            </button>
+          </div>
+        </form>
+      </app-modal>
+    }
+
+    @if (documentsOf(); as gic) {
+      <app-modal
+        [title]="'Documents of the ' + kind(gic) + ' of ' + gic.issuer"
+        (closed)="documentsOf.set(null)"
+      >
+        <app-transaction-documents [targetId]="gic.id" [linkKind]="gicLink" />
+      </app-modal>
+    }
+
     @if (planning()) {
       <app-modal title="Plan a ladder" (closed)="planning.set(false)">
         <app-ladder-planner />
@@ -443,6 +569,14 @@ export class InvestmentsComponent {
   private readonly taskRepository = inject(TaskRepository);
   private readonly theme = inject(ThemeService);
   private readonly toasts = inject(ToastService);
+  private readonly injector = inject(Injector);
+
+  /** The GIC of `?gic=<id>` (from the search, the timeline, or a document): marked, and scrolled to once. */
+  readonly highlighted = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('gic'))),
+    { initialValue: null },
+  );
+  private scrolledTo: string | null = null;
 
   readonly ladder = rxResource({ stream: () => this.gicRepository.getLadder() });
   readonly gics = rxResource({ stream: () => this.gicRepository.getAll() });
@@ -516,6 +650,35 @@ export class InvestmentsComponent {
   readonly deleting = signal<GicOutputDto | null>(null);
   readonly planning = signal(false);
   readonly saving = signal(false);
+  /** The GIC whose cash out is in the dialog, and the day in it. */
+  readonly cashingOut = signal<GicOutputDto | null>(null);
+  readonly cashOutDay = signal('');
+  readonly cashing = signal(false);
+  /** The GIC whose documents are in the dialog. */
+  readonly documentsOf = signal<GicOutputDto | null>(null);
+  protected readonly gicLink = MONEY_GIC_LINK;
+
+  constructor() {
+    // The list shows once the report is there too (ready). Content that loads later above it does not move it out
+    // of view: the browser keeps the scroll anchored to it.
+    effect(() => {
+      const id = this.highlighted();
+      const list = this.all();
+      if (!this.ready() || !id || id === this.scrolledTo || !list?.some((gic) => gic.id === id)) {
+        return;
+      }
+      afterNextRender(
+        () => {
+          const row = document.getElementById(`gic-${id}`);
+          if (!row) return;
+          this.scrolledTo = id;
+          // Instant: a smooth scroll (Bootstrap) aims at where the row was when the cards above were still loading.
+          row.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+        },
+        { injector: this.injector },
+      );
+    });
+  }
 
   readonly ladderChart = computed(() => {
     const report = this.report()!;
@@ -532,6 +695,7 @@ export class InvestmentsComponent {
   );
 
   protected readonly Status = GicStatus;
+  protected readonly Kind = GicKind;
   protected readonly Plan = RegisteredPlan;
   protected readonly planLabels = PLAN_LABELS;
 
@@ -570,6 +734,106 @@ export class InvestmentsComponent {
     );
   }
 
+  /** A cashable GIC that runs, without a renewal, can be cashed: from the day after its start. */
+  canCashOut(gic: GicOutputDto): boolean {
+    return (
+      this.canWrite() &&
+      gic.cashable &&
+      !gic.cashedOn &&
+      !gic.renewedToId &&
+      gic.status === GicStatus.Active &&
+      cashOutDays(gic, isoDay(new Date())) !== null
+    );
+  }
+
+  canUndoCashOut(gic: GicOutputDto): boolean {
+    return this.canWrite() && !!gic.cashedOn;
+  }
+
+  /** "GIC", "Term deposit", or "Bond", in a sentence: "GIC", "term deposit", "bond". */
+  kind(gic: GicOutputDto): string {
+    const label = kindLabel(gic.kind);
+    return label === 'GIC' ? label : label.toLowerCase();
+  }
+
+  /** "Term deposit" or "Bond": the badge of a product that is not a GIC. */
+  kindBadge(gic: GicOutputDto): string {
+    return kindLabel(gic.kind);
+  }
+
+  cashOutRange(gic: GicOutputDto): { min: string; max: string } | null {
+    return cashOutDays(gic, isoDay(new Date()));
+  }
+
+  /** What is wrong with the day in the cash-out dialog, or null. */
+  readonly cashOutError = computed(() => {
+    const gic = this.cashingOut();
+    const day = this.cashOutDay();
+    const days = gic ? this.cashOutRange(gic) : null;
+    if (!gic || !days) return null;
+    if (!day) return 'Enter the day it was cashed.';
+    if (day < days.min) return `The day must be after the start (${formatDay(gic.startDate)}).`;
+    if (day > days.max)
+      return days.max < isoDay(new Date())
+        ? `The day must be before the maturity (${formatDay(gic.maturityDate)}).`
+        : 'The day must not be after today.';
+    return null;
+  });
+
+  startCashOut(gic: GicOutputDto): void {
+    this.cashOutDay.set(this.cashOutRange(gic)?.max ?? '');
+    this.cashingOut.set(gic);
+  }
+
+  confirmCashOut(gic: GicOutputDto): void {
+    if (this.cashing() || this.cashOutError()) return;
+    this.cashing.set(true);
+    this.gicRepository.cashOut(gic.id, { date: this.cashOutDay() }).subscribe({
+      next: (cashed) => {
+        this.cashing.set(false);
+        this.cashingOut.set(null);
+        this.reload();
+        this.toasts.success(
+          `Cashed out the ${this.kind(cashed)} of ${cashed.issuer} on ${formatDay(cashed.cashedOn ?? this.cashOutDay())}`,
+        );
+      },
+      error: (error: unknown) => {
+        this.cashing.set(false);
+        if (error instanceof HttpErrorResponse && (error.status === 404 || error.status === 409)) {
+          // Deleted, cashed, or renewed in another tab: the list shows what is true now.
+          this.cashingOut.set(null);
+          this.reload();
+          this.toasts.error(
+            error.status === 404
+              ? `The GIC of ${gic.issuer} does not exist any more.`
+              : conflictDetail(error, `Could not cash out the GIC of ${gic.issuer}.`),
+          );
+          return;
+        }
+        this.toasts.error(validationDetail(error, 'Could not cash out the GIC.'));
+      },
+    });
+  }
+
+  undoCashOut(gic: GicOutputDto): void {
+    if (this.cashing()) return;
+    this.cashing.set(true);
+    this.gicRepository.undoCashOut(gic.id).subscribe({
+      next: (undone) => {
+        this.cashing.set(false);
+        this.reload();
+        this.toasts.success(
+          `The ${this.kind(undone)} of ${undone.issuer} runs to ${formatDay(undone.maturityDate)} again`,
+        );
+      },
+      error: (error: unknown) => {
+        this.cashing.set(false);
+        this.reload();
+        this.toasts.error(conflictDetail(error, 'Could not undo the cash out.'));
+      },
+    });
+  }
+
   /** A reminder is for a GIC that runs and has no renewal: a matured one needs the decision now. */
   canRemind(gic: GicOutputDto): boolean {
     return (
@@ -602,7 +866,7 @@ export class InvestmentsComponent {
     this.reminding.set(gic.id);
     this.taskRepository
       .create({
-        title: `Renew or cash out the ${gic.issuer} GIC`,
+        title: `Renew or cash out the ${gic.issuer} ${this.kind(gic)}`,
         notes: `It matures on ${formatDay(gic.maturityDate)} in ${gic.accountName}. Compare rates, then renew it or take the money.`,
         dueOn,
         tags: [],
@@ -688,7 +952,11 @@ export class InvestmentsComponent {
       gic.accountName,
       GIC_INTEREST_LABELS[gic.interest],
       `${formatDay(gic.startDate)} to ${formatDay(gic.maturityDate)}`,
-      ...(gic.cashable ? ['Cashable'] : []),
+      ...(gic.cashedOn
+        ? [`Cashed on ${formatDay(gic.cashedOn)}`]
+        : gic.cashable
+          ? ['Cashable']
+          : []),
       ...(gic.cashAccountName ? [`Cash account: ${gic.cashAccountName}`] : []),
     ].join(' · ');
   }

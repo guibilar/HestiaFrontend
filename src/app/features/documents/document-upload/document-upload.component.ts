@@ -9,15 +9,17 @@ import {
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Subscription, of } from 'rxjs';
+import { Subscription, map, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DocumentRepository } from '../../../core/api/document-repository';
 import { HomeRepository } from '../../../core/api/home-repository';
 import { HOME_ITEM_LINK } from '../../../core/models/outputs/home-output-dto';
 import { TransactionRepository } from '../../../core/api/transaction-repository';
-import { DocumentDto } from '../../../core/models/outputs/document-output-dto';
+import { GicRepository } from '../../../core/api/gic-repository';
+import { DocumentDto, MONEY_GIC_LINK } from '../../../core/models/outputs/document-output-dto';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { formatDay } from '../../../shared/utils/format';
+import { formatRate } from '../../../shared/utils/gic-labels';
 import { valueOf } from '../../../shared/utils/resource-value';
 import { transactionLink } from '../../transactions/transaction-list/transaction-list-query';
 import { DataChangesService } from '../../../core/data/data-changes.service';
@@ -46,6 +48,9 @@ import {
  *
  * With `?homeItemId=<id>` ("Add receipt or photo" on a Home item), the page links the new document to the item
  * (`Home.Item`) after the upload, then goes back to the item.
+ *
+ * With `?gicId=<id>` (the documents of a GIC in Investments), the page links the new document to the GIC (`Money.Gic`)
+ * after the upload, then goes back to the GIC.
  */
 @Component({
   selector: 'app-document-upload',
@@ -61,6 +66,7 @@ export class DocumentUploadComponent implements OnDestroy {
   private readonly dataChanges = inject(DataChangesService);
   private readonly transactions = inject(TransactionRepository);
   private readonly home = inject(HomeRepository);
+  private readonly gicRepository = inject(GicRepository);
   /** A read-only user (T60) sees why, in place of the form. */
   readonly canWrite = inject(AuthService).canWrite;
 
@@ -69,12 +75,17 @@ export class DocumentUploadComponent implements OnDestroy {
   readonly transactionId = linkTarget(this.query.get('transactionId'));
   /** The Home item to link the new document to, from `?homeItemId=` (only without a transaction). */
   readonly homeItemId = this.transactionId ? null : linkTarget(this.query.get('homeItemId'));
-  /** Where "back" and "Cancel" go: the transaction, the item, or the Documents list. */
+  /** The GIC to link the new document to, from `?gicId=` (only without a transaction or an item). */
+  readonly gicId =
+    this.transactionId || this.homeItemId ? null : linkTarget(this.query.get('gicId'));
+  /** Where "back" and "Cancel" go: the transaction, the item, the GIC, or the Documents list. */
   readonly back = this.transactionId
     ? { ...transactionLink(this.transactionId), label: 'Transaction' }
     : this.homeItemId
       ? { route: `/home/items/${this.homeItemId}`, queryParams: {}, label: 'Item' }
-      : { route: '/documents', queryParams: {}, label: 'Documents' };
+      : this.gicId
+        ? { route: '/money/investments', queryParams: { gic: this.gicId }, label: 'Investments' }
+        : { route: '/documents', queryParams: {}, label: 'Documents' };
   /** The transaction, to show what the document will be linked to. */
   readonly transaction = rxResource({
     params: () => this.transactionId ?? undefined,
@@ -87,6 +98,16 @@ export class DocumentUploadComponent implements OnDestroy {
     stream: ({ params }) => this.home.get(params),
   });
   readonly itemName = computed(() => valueOf(this.item)?.name ?? null);
+  /** The GIC, to show what the document will be linked to. */
+  private readonly gic = rxResource({
+    params: () => this.gicId ?? undefined,
+    stream: ({ params }) =>
+      this.gicRepository.getAll().pipe(map((all) => all.find((g) => g.id === params) ?? null)),
+  });
+  readonly gicName = computed(() => {
+    const gic = valueOf(this.gic);
+    return gic ? `${gic.issuer} · ${formatRate(gic.rate)} · ${formatDay(gic.maturityDate)}` : null;
+  });
 
   readonly accept = ACCEPTED_FILES;
   readonly form = createDetailsForm();
@@ -173,11 +194,13 @@ export class DocumentUploadComponent implements OnDestroy {
         } else if (event.type === HttpEventType.Response && event.body) {
           const document = event.body;
           this.dataChanges.changed();
-          this.linking.set(!!(this.transactionId || this.homeItemId));
+          this.linking.set(!!(this.transactionId || this.homeItemId || this.gicId));
           if (this.transactionId) {
             this.linkToTransaction(document, this.transactionId);
           } else if (this.homeItemId) {
             this.linkToItem(document, this.homeItemId);
+          } else if (this.gicId) {
+            this.linkToGic(document, this.gicId);
           } else {
             this.progress.set(null);
             this.toasts.success(`Added “${document.title}”`);
@@ -228,6 +251,26 @@ export class DocumentUploadComponent implements OnDestroy {
         this.toasts.error(
           `Added “${document.title}”, but could not link it to the item.` +
             (readOnly ? ' This account can only read documents.' : ' Link it from its page.'),
+        );
+        void this.router.navigate(['/documents', document.id]);
+      },
+    });
+  }
+
+  /** The second step of an upload from a GIC. A failed link keeps the document: its page can link it. */
+  private linkToGic(document: DocumentDto, gicId: string): void {
+    this.upload = this.repository.addLink(document.id, MONEY_GIC_LINK, gicId).subscribe({
+      next: () => {
+        this.progress.set(null);
+        this.toasts.success(`Added “${document.title}” to the GIC`);
+        void this.router.navigate(['/money/investments'], { queryParams: { gic: gicId } });
+      },
+      error: (error: unknown) => {
+        this.progress.set(null);
+        const readOnly = error instanceof HttpErrorResponse && error.status === 403;
+        this.toasts.error(
+          `Added “${document.title}”, but could not link it to the GIC.` +
+            (readOnly ? ' This account can only read documents.' : ' Link it from the GIC.'),
         );
         void this.router.navigate(['/documents', document.id]);
       },

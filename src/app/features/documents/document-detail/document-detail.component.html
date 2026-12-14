@@ -224,7 +224,7 @@
       <section class="card" aria-labelledby="links-heading">
         <div class="card-body">
           <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 id="links-heading" class="h6 mb-0">Linked transactions</h2>
+            <h2 id="links-heading" class="h6 mb-0">Linked in Money</h2>
             @if (canWrite()) {
               <button
                 type="button"
@@ -264,6 +264,20 @@
                       </span>
                     </a>
                     <span class="text-nowrap fw-medium">{{ t.amount | money }}</span>
+                  } @else if (view.gic; as gic) {
+                    <a
+                      class="flex-grow-1 min-w-0 link-target"
+                      routerLink="/money/investments"
+                      [queryParams]="{ gic: gic.id }"
+                    >
+                      <span class="d-block text-truncate fw-medium">{{ gicTitle(gic) }}</span>
+                      <span class="d-block small text-body-secondary">{{ gicText(gic) }}</span>
+                    </a>
+                    <span class="text-nowrap fw-medium">{{ gic.principal | money }}</span>
+                  } @else if (view.link.kind === 'Money.Gic') {
+                    <span class="flex-grow-1 text-body-secondary small"
+                      >A GIC that Money does not know any more</span
+                    >
                   } @else if (view.link.kind === 'Money.Transaction') {
                     <span class="flex-grow-1 text-body-secondary small"
                       >A transaction that Money does not know any more</span
@@ -324,7 +338,7 @@
 
   @if (unlinking(); as view) {
     <app-confirm-dialog
-      title="Unlink the transaction?"
+      [title]="view.link.kind === 'Money.Gic' ? 'Unlink the GIC?' : 'Unlink the transaction?'"
       [message]="'The document stays, and so does ' + linkName(view) + '.'"
       [confirmLabel]="busy() ? 'Unlinking…' : 'Unlink'"
       [danger]="true"

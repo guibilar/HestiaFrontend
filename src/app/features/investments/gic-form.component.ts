@@ -16,7 +16,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { GicInterest } from '../../core/models/enums/gic';
+import { GicInterest, GicKind } from '../../core/models/enums/gic';
 import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
 import { AccountOutputDto } from '../../core/models/outputs/account-output-dto';
 import { GicOutputDto } from '../../core/models/outputs/gic-output-dto';
@@ -27,7 +27,12 @@ import { cents } from '../../shared/utils/cents';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { isoDay } from '../../shared/utils/date-presets';
 import { formatDay } from '../../shared/utils/format';
-import { GIC_INTERESTS, GIC_INTEREST_LABELS } from '../../shared/utils/gic-labels';
+import {
+  GIC_INTERESTS,
+  GIC_INTEREST_LABELS,
+  GIC_KINDS,
+  GIC_KIND_LABELS,
+} from '../../shared/utils/gic-labels';
 
 const NOT_BLANK = Validators.pattern(/\S/);
 
@@ -93,10 +98,29 @@ export function wholeYears(start: string, maturity: string): number | null {
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
       @if (renews(); as old) {
         <p class="small text-body-secondary" data-testid="renewal-hint">
-          {{ old.issuer }} pays {{ old.maturityValue | money }} on {{ day(old.maturityDate) }}. Say
-          where that money goes. Change the principal if you add money or take some out.
+          {{ old.issuer }} pays {{ old.maturityValue | money }} on
+          {{ day(old.cashedOn ?? old.maturityDate) }}. Say where that money goes. Change the
+          principal if you add money or take some out.
         </p>
       }
+      <div class="mb-3">
+        <label for="gic-kind" class="form-label">Kind</label>
+        <select
+          id="gic-kind"
+          class="form-select"
+          formControlName="kind"
+          aria-describedby="gic-kind-hint"
+        >
+          @for (kind of kinds; track kind) {
+            <option [value]="kind">{{ kindLabels[kind] }}</option>
+          }
+        </select>
+        <div id="gic-kind-hint" class="form-text">
+          A term deposit or a bond has a fixed rate to a maturity date too. CDIC does not insure
+          bonds.
+        </div>
+      </div>
+
       <div class="mb-3">
         <label for="gic-issuer" class="form-label">Issuer *</label>
         <input
@@ -195,7 +219,11 @@ export function wholeYears(start: string, maturity: string): number | null {
           />
           <div class="invalid-feedback">
             @if (form.controls.startDate.hasError('beforeMaturity')) {
-              A renewal starts when the GIC matures ({{ day(renews()!.maturityDate) }}) or later.
+              @if (renews()!.cashedOn; as cashed) {
+                A renewal starts when the GIC was cashed ({{ day(cashed) }}) or later.
+              } @else {
+                A renewal starts when the GIC matures ({{ day(renews()!.maturityDate) }}) or later.
+              }
             } @else {
               A date from 1900 to 2200.
             }
@@ -283,6 +311,11 @@ export function wholeYears(start: string, maturity: string): number | null {
           formControlName="cashable"
         />
         <label for="gic-cashable" class="form-check-label">It can be cashed before maturity</label>
+        @if (gic()?.cashedOn; as cashed) {
+          <div class="form-text" data-testid="cashed-hint">
+            It was cashed on {{ day(cashed) }}. Undo the cash out to change this.
+          </div>
+        }
       </div>
 
       <div class="mb-3">
@@ -324,6 +357,8 @@ export class GicFormComponent implements OnInit {
   readonly isEditing = computed(() => this.gic() !== null);
   readonly interests = GIC_INTERESTS;
   readonly interestLabels = GIC_INTEREST_LABELS;
+  readonly kinds = GIC_KINDS;
+  readonly kindLabels = GIC_KIND_LABELS;
   readonly firstStart = FIRST_START;
   readonly lastStart = LAST_START;
   readonly termChoices = [1, 2, 3, 4, 5];
@@ -352,6 +387,7 @@ export class GicFormComponent implements OnInit {
       cashable: [false],
       note: ['', Validators.maxLength(this.maxNote)],
       cashAccountId: [''],
+      kind: [GicKind.Gic],
     },
     { validators: [termOfTheGic, otherCashAccount] },
   );
@@ -376,11 +412,20 @@ export class GicFormComponent implements OnInit {
     const gic = this.gic();
     const old = this.renews();
     if (gic) {
-      this.form.patchValue({ ...gic, note: gic.note ?? '', cashAccountId: this.cashChoice(gic) });
+      this.form.patchValue({
+        ...gic,
+        note: gic.note ?? '',
+        cashAccountId: this.cashChoice(gic),
+        kind: gic.kind ?? GicKind.Gic,
+      });
+      // A cashed GIC stays cashable (the API refuses the change).
+      if (gic.cashedOn) this.form.controls.cashable.disable();
     } else if (old) {
       const { startDate } = this.form.controls;
+      // The money is free on the maturity date, or on the day the GIC was cashed.
+      const free = old.cashedOn ?? old.maturityDate;
       startDate.addValidators((control) =>
-        control.value && control.value < old.maturityDate ? { beforeMaturity: true } : null,
+        control.value && control.value < free ? { beforeMaturity: true } : null,
       );
       // The money of the old GIC, from the day that it is free. The rate is new: it stays empty.
       this.form.patchValue({
@@ -390,10 +435,11 @@ export class GicFormComponent implements OnInit {
           ? old.accountId
           : '',
         principal: old.maturityValue,
-        startDate: old.maturityDate,
+        startDate: free,
         interest: old.interest,
         cashable: old.cashable,
         cashAccountId: this.cashChoice(old),
+        kind: old.kind ?? GicKind.Gic,
       });
       const years = wholeYears(old.startDate, old.maturityDate);
       if (years !== null) this.setTerm(years);
@@ -455,6 +501,7 @@ export class GicFormComponent implements OnInit {
       interest: value.interest,
       cashable: value.cashable,
       note: note === '' ? null : note,
+      kind: value.kind,
       // Left out: no cash account (an edit then removes it).
       ...(value.cashAccountId ? { cashAccountId: value.cashAccountId } : {}),
     });

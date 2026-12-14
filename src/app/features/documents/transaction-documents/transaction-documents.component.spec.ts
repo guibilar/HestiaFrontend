@@ -75,7 +75,7 @@ describe('TransactionDocumentsComponent', () => {
       ],
     });
     fixture = TestBed.createComponent(TransactionDocumentsComponent);
-    fixture.componentRef.setInput('transactionId', TX_ID);
+    fixture.componentRef.setInput('targetId', TX_ID);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
@@ -130,6 +130,54 @@ describe('TransactionDocumentsComponent', () => {
       (a) => a.textContent!.trim() === 'Add document',
     )!;
     expect(add.getAttribute('href')).toBe(`/documents/new?transactionId=${TX_ID}`);
+  });
+
+  it('works for a GIC: its documents, its upload, its links, and its unlink', async () => {
+    const GIC_ID = '0199b0b0-0000-7000-8000-0000000000aa';
+    await open([]);
+    fixture.componentRef.setInput('targetId', GIC_ID);
+    fixture.componentRef.setInput('linkKind', 'Money.Gic');
+    const request = byLink();
+    expect(request.request.params.get('kind')).toBe('Money.Gic');
+    expect(request.request.params.get('id')).toBe(GIC_ID);
+    const certificate = {
+      ...receipt,
+      links: [{ id: 'link-9', kind: 'Money.Gic', targetId: GIC_ID.toUpperCase(), createdAt: '' }],
+    };
+    request.flush([]);
+    await render();
+
+    expect(root().querySelector('[data-testid="no-documents"]')!.textContent).toContain(
+      'Add the certificate, for example.',
+    );
+    const add = Array.from(root().querySelectorAll<HTMLAnchorElement>('a')).find(
+      (a) => a.textContent!.trim() === 'Add document',
+    )!;
+    expect(add.getAttribute('href')).toBe(`/documents/new?gicId=${GIC_ID}`);
+
+    await startLinking([receipt]);
+    root().querySelector<HTMLButtonElement>('button[aria-label="Link Costco receipt"]')!.click();
+    const link = http.expectOne({ method: 'POST', url: `/api/documents/${RECEIPT_ID}/links` });
+    expect(link.request.body).toEqual({ kind: 'Money.Gic', targetId: GIC_ID });
+    link.flush({ id: 'link-9', kind: 'Money.Gic', targetId: GIC_ID, createdAt: '' });
+    await render();
+    byLink().flush([certificate]);
+    await render();
+
+    root().querySelector<HTMLButtonElement>('[aria-label="Unlink Costco receipt"]')!.click();
+    await render();
+    expect(document.querySelector('app-confirm-dialog')!.textContent).toContain(
+      'Both stay: this GIC and the document',
+    );
+    Array.from(document.querySelectorAll<HTMLButtonElement>('app-confirm-dialog button'))
+      .find((b) => b.textContent!.trim() === 'Unlink')!
+      .click();
+    http
+      .expectOne({ method: 'DELETE', url: `/api/documents/${RECEIPT_ID}/links/link-9` })
+      .flush(null);
+    await render();
+    byLink().flush([]);
+    await render();
   });
 
   it('shows a failed load with a retry', async () => {

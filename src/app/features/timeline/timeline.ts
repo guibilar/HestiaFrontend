@@ -17,6 +17,9 @@ export const TIMELINE_PAGE_DAYS = 14;
 
 const KIND_ICONS: Record<string, IconName> = {
   transaction: 'banknote',
+  'gic-purchase': 'trending-up',
+  'gic-interest': 'trending-up',
+  'gic-maturity': 'trending-up',
   'month-review': 'calendar',
   'document-added': 'file-text',
   'task-done': 'list-checks',

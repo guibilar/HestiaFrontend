@@ -120,7 +120,7 @@ describe('SearchPageComponent', () => {
 
     expect(text(root().querySelector('[data-testid="summary"]')!)).toBe('9 results in 3 modules');
     expect(Array.from(root().querySelectorAll('.section-title')).map(text)).toEqual([
-      'TRANSACTIONS',
+      'MONEY',
       'TASKS',
       'ITEMS',
     ]);

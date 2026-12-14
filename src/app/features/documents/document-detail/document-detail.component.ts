@@ -12,17 +12,21 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DocumentRepository } from '../../../core/api/document-repository';
+import { GicRepository } from '../../../core/api/gic-repository';
 import { TransactionRepository } from '../../../core/api/transaction-repository';
 import { DataChangesService } from '../../../core/data/data-changes.service';
 import {
   DocumentDto,
   DocumentFileDto,
   DocumentLinkDto,
+  MONEY_GIC_LINK,
   MONEY_TRANSACTION_LINK,
 } from '../../../core/models/outputs/document-output-dto';
+import { GicStatus } from '../../../core/models/enums/gic';
+import { GicOutputDto } from '../../../core/models/outputs/gic-output-dto';
 import { HOME_ITEM_LINK } from '../../../core/models/outputs/home-output-dto';
 import { PEOPLE_PERSON_LINK } from '../../../core/models/outputs/people-output-dto';
 import { TransactionOutputDto } from '../../../core/models/outputs/transaction-output-dto';
@@ -33,6 +37,7 @@ import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatDay } from '../../../shared/utils/format';
+import { formatRate, kindLabel } from '../../../shared/utils/gic-labels';
 import { keptValueOf } from '../../../shared/utils/resource-value';
 import { transactionLink } from '../../transactions/transaction-list/transaction-list-query';
 import {
@@ -56,16 +61,18 @@ import {
   previewKind,
 } from '../documents';
 
-/** The links that the "Linked transactions" section shows: all but the Home items and the people (own sections). */
+/** The links that the "Linked in Money" section shows: all but the Home items and the people (own sections). */
 function notHomeItem(link: DocumentLinkDto): boolean {
   return link.kind !== HOME_ITEM_LINK && link.kind !== PEOPLE_PERSON_LINK;
 }
 
-/** A link as the page shows it: a transaction (found, deleted, or not found), or another kind as plain text. */
+/** A link as the page shows it: a transaction (found, deleted, or not found), a GIC, or another kind as plain text. */
 export interface LinkView {
   link: DocumentLinkDto;
   /** For a transaction link: the transaction, or null when finance does not know it. */
   transaction?: TransactionOutputDto | null;
+  /** For a GIC link: the GIC, or null when finance does not know it. */
+  gic?: GicOutputDto | null;
 }
 
 /**
@@ -95,6 +102,7 @@ export interface LinkView {
 export class DocumentDetailComponent {
   private readonly repository = inject(DocumentRepository);
   private readonly transactions = inject(TransactionRepository);
+  private readonly gicRepository = inject(GicRepository);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly dataChanges = inject(DataChangesService);
@@ -150,7 +158,7 @@ export class DocumentDetailComponent {
         ? of([] as LinkView[])
         : forkJoin(params.links.map((link) => this.viewOf(link))),
   });
-  /** The number of links in the "Linked transactions" section. */
+  /** The number of links in the "Linked in Money" section. */
   readonly linkCount = computed(() => this.links()?.length ?? 0);
   readonly linkedTransactionIds = computed(() =>
     (this.document()?.links ?? [])
@@ -330,14 +338,43 @@ export class DocumentDetailComponent {
     });
   }
 
-  /** "Costco, Oct 3, 2026": what the unlink confirmation names. */
+  /** "Costco, Oct 3, 2026" or "the GIC of EQ Bank": what the unlink confirmation names. */
   linkName(view: LinkView): string {
+    if (view.link.kind === MONEY_GIC_LINK) {
+      return view.gic ? `the ${kindLabel(view.gic.kind)} of ${view.gic.issuer}` : 'this GIC';
+    }
     const t = view.transaction;
     return t ? `“${t.description}”, ${formatDay(t.date)}` : 'this transaction';
   }
 
-  /** A transaction link with its transaction: visible, else deleted, else unknown (null). */
+  /** "4.25% · Brokerage · matures Oct 1, 2027" (or "cashed …"): the second line of a GIC link. */
+  gicText(gic: GicOutputDto): string {
+    const end = gic.cashedOn
+      ? `cashed ${formatDay(gic.cashedOn)}`
+      : `${gic.status === GicStatus.Matured ? 'matured' : 'matures'} ${formatDay(gic.maturityDate)}`;
+    return `${formatRate(gic.rate)} · ${gic.accountName} · ${end}`;
+  }
+
+  gicTitle(gic: GicOutputDto): string {
+    return `${kindLabel(gic.kind)} · ${gic.issuer}`;
+  }
+
+  /** All GICs, asked once for all the GIC links of the page. */
+  private gics?: Observable<GicOutputDto[]>;
+
+  /** A transaction link with its transaction: visible, else deleted, else unknown (null). A GIC link with its GIC. */
   private viewOf(link: DocumentLinkDto) {
+    if (link.kind === MONEY_GIC_LINK) {
+      this.gics ??= this.gicRepository.getAll().pipe(shareReplay(1));
+      const id = link.targetId.toLowerCase();
+      return this.gics.pipe(
+        map((all): LinkView => ({ link, gic: all.find((g) => g.id.toLowerCase() === id) ?? null })),
+        catchError(() => {
+          this.gics = undefined;
+          return of<LinkView>({ link, gic: null });
+        }),
+      );
+    }
     if (link.kind !== MONEY_TRANSACTION_LINK) return of<LinkView>({ link });
     return this.transactions.find(link.targetId).pipe(
       switchMap((found) => (found ? of(found) : this.transactions.find(link.targetId, true))),

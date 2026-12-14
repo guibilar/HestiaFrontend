@@ -690,6 +690,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Gics/{id}/cash-out': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Records that a cashable GIC was cashed before its maturity (default, or without a body: today).
+     * @description The day is after the start, before the maturity date, and not after today. From that day on the GIC is paid out: its amounts are the ones of a term that ends on that day, and its cash account gets the money on that day. 409 for a GIC that is not cashable, was cashed already, or has a renewal.
+     */
+    post: operations['CashOutGic'];
+    /**
+     * Takes back the cash out of a GIC: it runs to its maturity date again.
+     * @description 409 when its renewal starts before the maturity date.
+     */
+    delete: operations['UndoGicCashOut'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Gics/ladder-preview': {
     parameters: {
       query?: never;
@@ -2921,6 +2945,10 @@ export interface components {
       keyword: string;
       flow?: components['schemas']['Flow'];
     };
+    GicCashOutInputDto: {
+      /** Format: date */
+      date?: null | string;
+    };
     GicEvent: {
       /** Format: uuid */
       gicId?: string;
@@ -2950,6 +2978,7 @@ export interface components {
       maturityDate: null | string;
       interest?: null | components['schemas']['GicInterest'];
       cashable?: boolean;
+      kind?: null | components['schemas']['GicKind'];
       note?: null | string;
       /** Format: uuid */
       cashAccountId?: null | string;
@@ -2980,6 +3009,8 @@ export interface components {
       | 'CompoundMonthly'
       | 'PaidMonthly'
       | 'PaidAnnually';
+    /** @enum {unknown} */
+    GicKind: 'Gic' | 'TermDeposit' | 'Bond';
     GicLadderPreview: {
       /** Format: date */
       startDate?: string;
@@ -3074,6 +3105,9 @@ export interface components {
       maturityDate?: string;
       interest?: components['schemas']['GicInterest'];
       cashable?: boolean;
+      kind?: components['schemas']['GicKind'];
+      /** Format: date */
+      cashedOn?: null | string;
       note?: null | string;
       /** Format: uuid */
       renewedFromId?: null | string;
@@ -5712,6 +5746,54 @@ export interface operations {
     responses: {
       /** @description Created */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
+  CashOutGic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': null | components['schemas']['GicCashOutInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
+  UndoGicCashOut: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown;
         };

@@ -14,6 +14,8 @@ import { DocumentDto, DocumentSummaryDto } from '../../../core/models/outputs/do
 import { DataChangesService } from '../../../core/data/data-changes.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { DOCUMENT_POLLING } from '../documents';
+import { GicKind, GicStatus } from '../../../core/models/enums/gic';
+import { gic } from '../../investments/gic.fixture';
 import {
   DOC_ID,
   PDF_ID,
@@ -323,6 +325,49 @@ describe('DocumentDetailComponent', () => {
     link.click();
     await render();
     expect(router.url).toBe(`/money/transactions?id=${TX_ID}`);
+  });
+
+  it('shows each linked GIC, which opens it in Investments, from one list of the GICs', async () => {
+    const gicLink = (id: string, targetId: string) => ({
+      id,
+      kind: 'Money.Gic',
+      targetId,
+      createdAt: '',
+    });
+    await open(
+      testDocument({ links: [gicLink('l-1', 'G1'), gicLink('l-2', 'g2'), gicLink('l-3', 'gone')] }),
+    );
+    TestBed.tick();
+    http.expectOne('/api/Gics').flush([
+      gic({
+        id: 'g1',
+        issuer: 'EQ Bank',
+        rate: 4.25,
+        accountName: 'Brokerage',
+        maturityDate: '2027-10-01',
+      }),
+      gic({
+        id: 'g2',
+        issuer: 'Canada',
+        kind: GicKind.Bond,
+        cashedOn: '2026-03-02',
+        status: GicStatus.Matured,
+      }),
+    ]);
+    await render();
+
+    const rows = [...root().querySelectorAll<HTMLElement>('[data-testid="links"] li')].map((li) =>
+      li.innerText.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toEqual([
+      'GIC · EQ Bank 4.25% · Brokerage · matures Oct 1, 2027 $10,000.00',
+      'Bond · Canada 5% · EQ TFSA · cashed Mar 2, 2026 $10,000.00',
+      'A GIC that Money does not know any more',
+    ]);
+    expect(root().querySelector('[data-testid="links"] a')!.getAttribute('href')).toBe(
+      '/money/investments?gic=g1',
+    );
+    expect(root().querySelector('#links-heading')!.textContent).toBe('Linked in Money');
   });
 
   it('shows a Home item link in the Home items section, not with the transactions', async () => {

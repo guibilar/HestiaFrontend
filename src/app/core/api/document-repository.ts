@@ -29,7 +29,6 @@ export class DocumentRepository {
     return this.http.get<PaginatedResult<DocumentSummaryDto>>(this.baseUrl, { params });
   }
 
-  /** The documents linked to one finance transaction, newest first. */
   /**
    * How many documents link to each of some things (T72), by id in its stored form (lower case), 0 included. At most
    * 200 ids. A read-only query: the read-only user can call it.
@@ -41,8 +40,14 @@ export class DocumentRepository {
     });
   }
 
+  /** The documents linked to one finance transaction, newest first. */
   listByTransaction(transactionId: string): Observable<DocumentSummaryDto[]> {
-    const params = new HttpParams().set('kind', MONEY_TRANSACTION_LINK).set('id', transactionId);
+    return this.listByLink(MONEY_TRANSACTION_LINK, transactionId);
+  }
+
+  /** The documents linked to one thing of a kind (for example `Money.Gic`), newest first. */
+  listByLink(kind: string, targetId: string): Observable<DocumentSummaryDto[]> {
+    const params = new HttpParams().set('kind', kind).set('id', targetId);
     return this.http.get<DocumentSummaryDto[]>(`${this.baseUrl}/by-link`, { params });
   }
 

@@ -2,7 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api-config';
-import { GicInputDto, GicLadderPreviewInputDto } from '../models/inputs/gic-input-dto';
+import {
+  GicCashOutInputDto,
+  GicInputDto,
+  GicLadderPreviewInputDto,
+} from '../models/inputs/gic-input-dto';
 import {
   GicEvent,
   GicInsuranceReport,
@@ -39,6 +43,16 @@ export class GicRepository {
     return this.http.post<GicOutputDto>(`${this.baseUrl}/${id}/renew`, gic);
   }
 
+  /** Records that a cashable GIC was cashed before its maturity (default: today). */
+  cashOut(id: string, cashOut: GicCashOutInputDto = {}): Observable<GicOutputDto> {
+    return this.http.post<GicOutputDto>(`${this.baseUrl}/${id}/cash-out`, cashOut);
+  }
+
+  /** Takes the cash out back: the GIC runs to its maturity date again. */
+  undoCashOut(id: string): Observable<GicOutputDto> {
+    return this.http.delete<GicOutputDto>(`${this.baseUrl}/${id}/cash-out`);
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
@@ -53,7 +67,6 @@ export class GicRepository {
     return this.http.get<GicEvent[]>(`${API_BASE_URL}/Reports/gic-events`);
   }
 
-  /** Calculates a ladder; nothing is stored. A read-only user can call it. */
   /** The GIC interest that is income of a year (default: this year). */
   getTax(year?: number): Observable<GicTaxReport> {
     const params = year === undefined ? undefined : { year };
@@ -69,6 +82,7 @@ export class GicRepository {
     return this.http.get<GicInsuranceReport>(`${API_BASE_URL}/Reports/gic-insurance`);
   }
 
+  /** Calculates a ladder; nothing is stored. A read-only user can call it. */
   previewLadder(ladder: GicLadderPreviewInputDto): Observable<GicLadderPreview> {
     return this.http.post<GicLadderPreview>(`${this.baseUrl}/ladder-preview`, ladder);
   }
