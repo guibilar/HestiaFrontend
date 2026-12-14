@@ -659,13 +659,22 @@ export class InvestmentsComponent {
   protected readonly gicLink = MONEY_GIC_LINK;
 
   constructor() {
+    // The list shows once the report is there too (ready). Content that loads later above it does not move it out
+    // of view: the browser keeps the scroll anchored to it.
     effect(() => {
       const id = this.highlighted();
       const list = this.all();
-      if (!id || id === this.scrolledTo || !list?.some((gic) => gic.id === id)) return;
-      this.scrolledTo = id;
+      if (!this.ready() || !id || id === this.scrolledTo || !list?.some((gic) => gic.id === id)) {
+        return;
+      }
       afterNextRender(
-        () => document.getElementById(`gic-${id}`)?.scrollIntoView?.({ block: 'center' }),
+        () => {
+          const row = document.getElementById(`gic-${id}`);
+          if (!row) return;
+          this.scrolledTo = id;
+          // Instant: a smooth scroll (Bootstrap) aims at where the row was when the cards above were still loading.
+          row.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+        },
         { injector: this.injector },
       );
     });
@@ -857,7 +866,7 @@ export class InvestmentsComponent {
     this.reminding.set(gic.id);
     this.taskRepository
       .create({
-        title: `Renew or cash out the ${gic.issuer} GIC`,
+        title: `Renew or cash out the ${gic.issuer} ${this.kind(gic)}`,
         notes: `It matures on ${formatDay(gic.maturityDate)} in ${gic.accountName}. Compare rates, then renew it or take the money.`,
         dueOn,
         tags: [],

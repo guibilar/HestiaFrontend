@@ -700,7 +700,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Records that a cashable GIC was cashed before its maturity (default: today).
+     * Records that a cashable GIC was cashed before its maturity (default, or without a body: today).
      * @description The day is after the start, before the maturity date, and not after today. From that day on the GIC is paid out: its amounts are the ones of a term that ends on that day, and its cash account gets the money on that day. 409 for a GIC that is not cashable, was cashed already, or has a renewal.
      */
     post: operations['CashOutGic'];
@@ -5764,9 +5764,9 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
-        'application/json': components['schemas']['GicCashOutInputDto'];
+        'application/json': null | components['schemas']['GicCashOutInputDto'];
       };
     };
     responses: {
