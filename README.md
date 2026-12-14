@@ -1,7 +1,7 @@
 # Hestia — web app
 
 Angular 22 frontend of **Hestia**, a personal "everything app". Its first module, **Money**, is the Personal Finance Insights app: where the money goes, what is
-coming, and what you are worth, from the bank statements you import. The repository keeps its old name.
+coming, and what you are worth, from the bank statements you import.
 
 ## Look: "Hearth"
 
@@ -513,8 +513,8 @@ The step also runs when the tests fail. It does not run when an earlier step fai
 annotations without the log:
 
 ```bash
-gh api repos/guibilar/PersonalFinanceInsightsFrontend/commits/<sha>/check-runs --jq '.check_runs[] | {name, id}'
-gh api repos/guibilar/PersonalFinanceInsightsFrontend/check-runs/<id>/annotations
+gh api repos/guibilar/HestiaFrontend/commits/<sha>/check-runs --jq '.check_runs[] | {name, id}'
+gh api repos/guibilar/HestiaFrontend/check-runs/<id>/annotations
 ```
 
 Locally: `npm run test:ci`, then `python3 scripts/test-annotations.py`.

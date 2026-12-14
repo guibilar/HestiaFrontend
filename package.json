@@ -1,5 +1,5 @@
 {
-  "name": "personal-finances-frontend",
+  "name": "hestia-frontend",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -65,5 +65,11 @@
     "openapi-typescript": {
       "typescript": "$typescript"
     }
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "esbuild@0.28.2": true,
+    "lmdb@3.5.9": true,
+    "msgpackr-extract@3.0.7": true
   }
 }
