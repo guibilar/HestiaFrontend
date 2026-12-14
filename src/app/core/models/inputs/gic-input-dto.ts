@@ -1,4 +1,4 @@
-import { GicInterest } from '../enums/gic';
+import { GicInterest, GicKind } from '../enums/gic';
 
 /** A GIC: a principal at a fixed annual rate, from a start date to a maturity date. */
 export interface GicInputDto {
@@ -17,6 +17,14 @@ export interface GicInputDto {
   note?: string | null;
   /** The chequing or savings account that the money comes from and goes back to; Money adds the payments there. */
   cashAccountId?: string | null;
+  /** GIC when left out. */
+  kind?: GicKind;
+}
+
+/** The cash out of a cashable GIC before its maturity. */
+export interface GicCashOutInputDto {
+  /** "2026-10-15"; today when left out. */
+  date?: string;
 }
 
 /** A ladder to try before buying: one amount split equally over the rungs. */

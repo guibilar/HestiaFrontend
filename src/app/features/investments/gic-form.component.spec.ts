@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AccountType } from '../../core/models/enums/account-type';
-import { GicInterest } from '../../core/models/enums/gic';
+import { GicInterest, GicKind } from '../../core/models/enums/gic';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import { StatementFormat } from '../../core/models/enums/statement-format';
 import { GicInputDto } from '../../core/models/inputs/gic-input-dto';
@@ -74,6 +74,7 @@ describe('GicFormComponent', () => {
         interest: GicInterest.CompoundAnnually,
         cashable: false,
         note: null,
+        kind: GicKind.Gic,
       },
     ]);
   });
@@ -206,6 +207,7 @@ describe('GicFormComponent', () => {
         interest: GicInterest.PaidAnnually,
         cashable: true,
         note: 'Rung 3',
+        kind: GicKind.Gic,
       },
     ]);
   });
@@ -242,8 +244,44 @@ describe('GicFormComponent', () => {
         interest: GicInterest.PaidAnnually,
         cashable: true,
         note: null,
+        kind: GicKind.Gic,
       },
     ]);
+  });
+
+  it('sends the kind, and keeps a cashed GIC cashable', () => {
+    create(gic({ cashable: true, cashedOn: '2026-07-01', kind: GicKind.TermDeposit }), [
+      account('a1', 'EQ TFSA', RegisteredPlan.Tfsa),
+    ]);
+
+    expect(component.form.controls.kind.value).toBe(GicKind.TermDeposit);
+    expect(component.form.controls.cashable.disabled).toBe(true);
+    expect(root().querySelector('[data-testid="cashed-hint"]')!.textContent!.trim()).toBe(
+      'It was cashed on Jul 1, 2026. Undo the cash out to change this.',
+    );
+    expect(
+      [...root().querySelectorAll<HTMLOptionElement>('#gic-kind option')].map((o) => o.text.trim()),
+    ).toEqual(['GIC', 'Term deposit', 'Bond']);
+    component.form.controls.kind.setValue(GicKind.Bond);
+    component.onSubmit();
+
+    expect(submitted[0]).toEqual(expect.objectContaining({ cashable: true, kind: GicKind.Bond }));
+  });
+
+  it('renews a cashed GIC from the day it was cashed', () => {
+    const old = gic({ cashable: true, cashedOn: '2026-07-01', maturityValue: 10248.63 });
+    create(null, [account('a1', 'EQ TFSA')], old);
+
+    expect(root().querySelector('[data-testid="renewal-hint"]')!.textContent).toContain(
+      'EQ Bank pays $10,248.63 on Jul 1, 2026.',
+    );
+    expect(component.form.controls.startDate.value).toBe('2026-07-01');
+    component.form.controls.startDate.setValue('2026-06-30');
+    component.form.controls.startDate.markAsTouched();
+    fixture.detectChanges();
+    expect(root().textContent).toContain(
+      'A renewal starts when the GIC was cashed (Jul 1, 2026) or later.',
+    );
   });
 
   it('refuses a renewal that starts before the maturity of the old GIC', () => {

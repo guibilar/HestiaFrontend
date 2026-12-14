@@ -16,6 +16,7 @@ import { DocumentRepository } from '../../../core/api/document-repository';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   DocumentSummaryDto,
+  MONEY_GIC_LINK,
   MONEY_TRANSACTION_LINK,
 } from '../../../core/models/outputs/document-output-dto';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
@@ -28,8 +29,18 @@ import { changeError } from '../documents';
 /** How many documents "Link an existing document" lists. */
 export const LINK_CANDIDATES = 5;
 
+/** What the section says about each kind of thing in Money, and the query of the upload page that links to it. */
+const TARGETS: Record<string, { noun: string; example: string; uploadParam: string }> = {
+  [MONEY_TRANSACTION_LINK]: {
+    noun: 'transaction',
+    example: 'the receipt',
+    uploadParam: 'transactionId',
+  },
+  [MONEY_GIC_LINK]: { noun: 'GIC', example: 'the certificate', uploadParam: 'gicId' },
+};
+
 /**
- * The "Documents" section of one transaction (Money): its linked documents, each opening its page, "Add document" (the
+ * The "Documents" section of one transaction or one GIC (Money, `linkKind`): its linked documents, each opening its page, "Add document" (the
  * upload page, which links the new document) and "Link an existing document" (a search). The documents come from
  * Hestia.Api (`GET /api/documents/by-link`); the finance API does not know them.
  *
@@ -56,7 +67,7 @@ export const LINK_CANDIDATES = 5;
         <app-skeleton [lines]="2" height="2.5rem" />
       } @else if (list()!.length === 0) {
         <p class="small text-body-secondary mb-2" data-testid="no-documents">
-          No documents yet. Add the receipt, for example.
+          No documents yet. Add {{ target().example }}, for example.
         </p>
       } @else {
         <ul class="list-group mb-2" data-testid="transaction-documents">
@@ -99,7 +110,7 @@ export const LINK_CANDIDATES = 5;
           <a
             class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
             routerLink="/documents/new"
-            [queryParams]="{ transactionId: transactionId() }"
+            [queryParams]="uploadQuery()"
           >
             <app-icon name="plus" [size]="16" /> Add document
           </a>
@@ -177,7 +188,9 @@ export const LINK_CANDIDATES = 5;
     @if (unlinking(); as document) {
       <app-confirm-dialog
         title="Remove the link?"
-        [message]="'Both stay: this transaction and the document “' + document.title + '”.'"
+        [message]="
+          'Both stay: this ' + target().noun + ' and the document “' + document.title + '”.'
+        "
         [confirmLabel]="busy() ? 'Unlinking…' : 'Unlink'"
         [danger]="true"
         (confirmed)="unlink(document)"
@@ -216,11 +229,18 @@ export const LINK_CANDIDATES = 5;
 export class TransactionDocumentsComponent {
   private readonly repository = inject(DocumentRepository);
 
-  readonly transactionId = input.required<string>();
+  /** The id of the transaction or GIC. */
+  readonly targetId = input.required<string>();
+  /** `Money.Transaction` or `Money.Gic`. */
+  readonly linkKind = input<string>(MONEY_TRANSACTION_LINK);
+
+  readonly target = computed(() => TARGETS[this.linkKind()] ?? TARGETS[MONEY_TRANSACTION_LINK]);
+  /** The query of "Add document": the upload page links the new document, then comes back. */
+  readonly uploadQuery = computed(() => ({ [this.target().uploadParam]: this.targetId() }));
 
   readonly documents = rxResource({
-    params: () => this.transactionId(),
-    stream: ({ params }) => this.repository.listByTransaction(params),
+    params: () => ({ kind: this.linkKind(), id: this.targetId() }),
+    stream: ({ params }) => this.repository.listByLink(params.kind, params.id),
   });
   private readonly kept = keptValueOf(this.documents);
   readonly list = computed(() => this.kept());
@@ -284,7 +304,7 @@ export class TransactionDocumentsComponent {
     if (this.busy()) return;
     this.busy.set(true);
     this.linkError.set(null);
-    this.repository.linkTransaction(document.id, this.transactionId()).subscribe({
+    this.repository.addLink(document.id, this.linkKind(), this.targetId()).subscribe({
       next: () => this.linked(document),
       error: (error: unknown) => {
         this.busy.set(false);
@@ -302,12 +322,11 @@ export class TransactionDocumentsComponent {
     });
   }
 
-  /** Removes the link of the document to this transaction (T65). The document and the transaction stay. */
+  /** Removes the link of the document to this transaction or GIC (T65). Both stay. */
   unlink(document: DocumentSummaryDto): void {
     const link = document.links.find(
       (l) =>
-        l.kind === MONEY_TRANSACTION_LINK &&
-        l.targetId.toLowerCase() === this.transactionId().toLowerCase(),
+        l.kind === this.linkKind() && l.targetId.toLowerCase() === this.targetId().toLowerCase(),
     );
     this.unlinking.set(null);
     if (!link || this.busy()) return;

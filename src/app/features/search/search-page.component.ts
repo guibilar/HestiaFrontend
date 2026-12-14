@@ -23,6 +23,7 @@ import { plainClick } from '../../shared/utils/links';
 export const MIN_SEARCH = 2;
 
 const KIND_ICONS: Record<string, IconName> = {
+  gic: 'trending-up',
   transaction: 'banknote',
   document: 'file-text',
   task: 'list-checks',
@@ -33,7 +34,7 @@ const KIND_ICONS: Record<string, IconName> = {
 
 /** The name of a module's section: "Money", "Documents", … */
 const SECTION_NAMES: Record<string, string> = {
-  Money: 'Transactions',
+  Money: 'Money',
   Documents: 'Documents',
   Tasks: 'Tasks',
   Home: 'Items',

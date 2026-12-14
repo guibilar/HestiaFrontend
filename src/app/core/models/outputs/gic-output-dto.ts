@@ -1,4 +1,4 @@
-import { GicEventKind, GicInterest, GicStatus } from '../enums/gic';
+import { GicEventKind, GicInterest, GicKind, GicStatus } from '../enums/gic';
 import { RegisteredPlan } from '../enums/registered-plan';
 
 /** A GIC with its amounts today. */
@@ -17,6 +17,10 @@ export interface GicOutputDto {
   maturityDate: string;
   interest: GicInterest;
   cashable: boolean;
+  /** GIC, term deposit, or bond. Not sent by a server from before kinds. */
+  kind?: GicKind;
+  /** The day a cashable GIC was cashed before its maturity, or null: its term ends on that day. */
+  cashedOn?: string | null;
   note: string | null;
   status: GicStatus;
   termDays: number;

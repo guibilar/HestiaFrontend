@@ -452,3 +452,88 @@ describe('DocumentUploadComponent from a Home item', () => {
     expect(messages()).toEqual(['Added “receipt” to the item']);
   });
 });
+
+describe('DocumentUploadComponent from a GIC', () => {
+  const GIC_ID = '0199b0b0-0000-7000-8000-0000000000aa';
+  let fixture: ComponentFixture<DocumentUploadComponent>;
+  let component: DocumentUploadComponent;
+  let http: HttpTestingController;
+  let router: Router;
+
+  const root = () => fixture.nativeElement as HTMLElement;
+  const messages = () =>
+    TestBed.inject(ToastService)
+      .toasts()
+      .map((t) => t.message);
+
+  async function render(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    fixture.detectChanges();
+  }
+
+  async function opened(): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [DocumentUploadComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ gicId: GIC_ID }) } },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(DocumentUploadComponent);
+    component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    await render();
+    http.expectOne('/api/Gics').flush([
+      { id: GIC_ID, issuer: 'EQ Bank', rate: 4.25, maturityDate: '2027-10-01' },
+      { id: 'other', issuer: 'Oaken', rate: 4, maturityDate: '2028-10-01' },
+    ]);
+    await render();
+  }
+
+  afterEach(() => http.verify());
+
+  it('names the GIC and goes back to it', async () => {
+    await opened();
+
+    expect(root().querySelector('[data-testid="link-target"]')!.textContent).toContain(
+      'EQ Bank · 4.25% · Oct 1, 2027',
+    );
+    expect(component.form.controls.kind.value).not.toBe('Receipt');
+    const back = root().querySelector<HTMLAnchorElement>('a.back-link')!;
+    expect(back.textContent).toContain('Investments');
+    expect(back.getAttribute('href')).toBe(`/money/investments?gic=${GIC_ID}`);
+  });
+
+  it('links the new document to the GIC (Money.Gic), then opens the GIC', async () => {
+    await opened();
+    component.add([new File(['%PDF-1.7'], 'certificate.pdf', { type: 'application/pdf' })]);
+    await render();
+    root().querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/documents' })
+      .flush(testDocument({ title: 'certificate', kind: 'Other' }), {
+        status: 201,
+        statusText: 'Created',
+      });
+    await render();
+
+    const link = http.expectOne({ method: 'POST', url: `/api/documents/${DOC_ID}/links` });
+    expect(link.request.body).toEqual({ kind: 'Money.Gic', targetId: GIC_ID });
+    link.flush({ id: 'l1', kind: 'Money.Gic', targetId: GIC_ID, createdAt: '' });
+    await render();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/money/investments'], {
+      queryParams: { gic: GIC_ID },
+    });
+    expect(messages()).toEqual(['Added “certificate” to the GIC']);
+  });
+});

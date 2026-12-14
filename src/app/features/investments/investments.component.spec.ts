@@ -2,9 +2,10 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { GicInterest, GicStatus } from '../../core/models/enums/gic';
+import { GicInterest, GicKind, GicStatus } from '../../core/models/enums/gic';
+import { isoDay } from '../../shared/utils/date-presets';
 import { RegisteredPlan } from '../../core/models/enums/registered-plan';
 import {
   GicEvent,
@@ -19,7 +20,7 @@ import { TaskSummaryDto } from '../../core/models/outputs/task-output-dto';
 import { testTaskSummary } from '../../testing/test-tasks';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { gic } from './gic.fixture';
-import { InvestmentsComponent, reminderDay } from './investments.component';
+import { InvestmentsComponent, cashOutDays, reminderDay } from './investments.component';
 
 const active = gic();
 const upcoming = gic({
@@ -136,6 +137,7 @@ describe('InvestmentsComponent', () => {
         { provide: AuthService, useValue: { canWrite: () => canWrite, user: signal(null) } },
       ],
     });
+    if (startUrl) await TestBed.inject(Router).navigateByUrl(startUrl);
     fixture = TestBed.createComponent(InvestmentsComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -149,7 +151,25 @@ describe('InvestmentsComponent', () => {
     await stable();
   }
 
-  beforeEach(() => (canWrite = true));
+  /** The address of the page, with its query. */
+  let startUrl = '';
+  beforeEach(() => {
+    canWrite = true;
+    startUrl = '';
+  });
+
+  /** Answers the requests of a reload of the page. */
+  async function flushReload(gics: GicOutputDto[]): Promise<void> {
+    TestBed.tick();
+    const live = (url: string | ((r: HttpRequest<unknown>) => boolean)) =>
+      http.match(url).filter((r) => !r.cancelled);
+    live('/api/Reports/gic-ladder').forEach((r) => r.flush(ladder));
+    live('/api/Gics').forEach((r) => r.flush(gics));
+    live(EVENTS).forEach((r) => r.flush([]));
+    live(isTasks).forEach((r) => r.flush([]));
+    live(INSURANCE).forEach((r) => r.flush(noInsurance));
+    await stable();
+  }
   /** Answers the tax card (it asks once the list is there), then waits for the page. */
   async function stable(): Promise<void> {
     for (let i = 0; i < 3; i++) {
@@ -187,9 +207,9 @@ describe('InvestmentsComponent', () => {
       'Next maturity Nov 1, 2027 Oaken · $2,085.00',
     ]);
     expect(Array.from(root().querySelectorAll('[aria-label="GICs"] li')).map(text)).toEqual([
-      'Oaken · 4.25% Not started Brokerage · Simple, paid at maturity · Nov 1, 2026 to Nov 1, 2027 · Cashable $2,000.00 $2,085.00 in 1 year',
-      'EQ Bank · 5% TFSA EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 Remind me $10,393.15 $11,576.25 in 2 years 3 months',
-      'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 Renew $1,020.00 Paid $20.00 of interest',
+      'Oaken · 4.25% Not started Brokerage · Simple, paid at maturity · Nov 1, 2026 to Nov 1, 2027 · Cashable Documents $2,000.00 $2,085.00 in 1 year',
+      'EQ Bank · 5% TFSA EQ TFSA · Compounded yearly · Jan 1, 2026 to Jan 1, 2029 Remind me Documents $10,393.15 $11,576.25 in 2 years 3 months',
+      'Old Bank · 2% TFSAMatured EQ TFSA · Compounded yearly · Jan 1, 2025 to Jan 1, 2026 Renew Documents $1,020.00 Paid $20.00 of interest',
     ]);
     // 287 of 1,096 days are over.
     expect(root().querySelector('.gic-progress')!.getAttribute('aria-valuenow')).toBe('26');
@@ -262,7 +282,8 @@ describe('InvestmentsComponent', () => {
     await load(ladder, [upcoming, active]);
 
     const buttons = Array.from(root().querySelectorAll('button')).map(text);
-    expect(buttons).toEqual(['Plan a ladder', 'Inflation data']);
+    // The documents of each GIC can be read.
+    expect(buttons).toEqual(['Plan a ladder', 'Inflation data', 'Documents', 'Documents']);
   });
 
   it('adds a GIC and loads the page again', async () => {
@@ -444,8 +465,11 @@ describe('InvestmentsComponent', () => {
     const notYet = gic({ id: 'g6', issuer: 'Not yet', daysToMaturity: 91 });
     await load(ladder, [renewal, active, renewed, soon, notYet, matured], [], [stale, reminder]);
     const rows = [...root().querySelectorAll('[aria-label="GICs"] li')];
+    // Each GIC has "Documents" last: the other actions come first.
     const actions = (row: Element) =>
-      [...row.querySelectorAll('.gic-actions button, .gic-actions a')].map(text);
+      [...row.querySelectorAll('.gic-actions button, .gic-actions a')]
+        .map(text)
+        .filter((action) => action !== 'Documents');
 
     // Not bought yet: nothing to decide.
     expect(actions(rows[0])).toEqual([]);
@@ -478,8 +502,11 @@ describe('InvestmentsComponent', () => {
     });
     await load(ladder, [active, matured], [], [reminder]);
 
-    // A read-only user sees the reminder that exists, and nothing to click but its link.
-    expect([...root().querySelectorAll('.gic-actions button')].length).toBe(0);
+    // A read-only user sees the reminder that exists, and nothing to click but its link and the documents.
+    expect([...root().querySelectorAll('.gic-actions button')].map(text)).toEqual([
+      'Documents',
+      'Documents',
+    ]);
     expect([...root().querySelectorAll('.gic-actions a')].map(text)).toEqual([
       `Reminder on ${fixture.componentInstance.day(reminder.dueOn!)}`,
     ]);
@@ -565,6 +592,109 @@ describe('InvestmentsComponent', () => {
     live(isTasks).forEach((r) => r.flush([]));
     live(INSURANCE).forEach((r) => r.flush(noInsurance));
     await stable();
+  });
+
+  it('cashes out a cashable GIC on a day inside its term, and takes the cash out back', async () => {
+    const cashable = gic({ cashable: true });
+    await load(ladder, [cashable]);
+    const component = fixture.componentInstance;
+    const today = isoDay(new Date());
+    const actionButton = (label: string) =>
+      [...root().querySelectorAll<HTMLButtonElement>('.gic-actions button')].find(
+        (b) => text(b) === label,
+      );
+
+    actionButton('Cash out')!.click();
+    await stable();
+    // Today by default; the days before the start and after today are refused.
+    expect(component.cashOutDay()).toBe(today);
+    const input = document.querySelector<HTMLInputElement>('#cash-out-date')!;
+    expect(input.max).toBe(today);
+    expect(input.min).toBe('2026-01-02');
+    component.cashOutDay.set('2026-01-01');
+    expect(component.cashOutError()).toBe('The day must be after the start (Jan 1, 2026).');
+    component.cashOutDay.set('2999-01-01');
+    expect(component.cashOutError()).toBe('The day must not be after today.');
+    component.cashOutDay.set('');
+    expect(component.cashOutError()).toBe('Enter the day it was cashed.');
+    component.confirmCashOut(cashable);
+    http.expectNone('/api/Gics/g1/cash-out');
+
+    component.cashOutDay.set('2026-07-01');
+    component.confirmCashOut(cashable);
+    const request = http.expectOne({ method: 'POST', url: '/api/Gics/g1/cash-out' });
+    expect(request.request.body).toEqual({ date: '2026-07-01' });
+    const cashed = gic({
+      cashable: true,
+      cashedOn: '2026-07-01',
+      status: GicStatus.Matured,
+      daysToMaturity: 0,
+      totalInterest: 248.63,
+    });
+    request.flush(cashed);
+    expect(component.cashingOut()).toBeNull();
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
+      'Cashed out the GIC of EQ Bank on Jul 1, 2026',
+    );
+    await flushReload([cashed]);
+
+    // A cashed GIC says so, keeps its maturity date, and can be renewed or taken back.
+    const row = root().querySelector('[aria-label="GICs"] li')!;
+    expect(text(row)).toContain('EQ Bank · 5% TFSACashed early');
+    expect(text(row)).toContain('Jan 1, 2026 to Jan 1, 2029 · Cashed on Jul 1, 2026');
+    expect(actionButton('Cash out')).toBeUndefined();
+    actionButton('Undo cash out')!.click();
+    http
+      .expectOne({ method: 'DELETE', url: '/api/Gics/g1/cash-out' })
+      .flush(gic({ cashable: true }));
+    expect(TestBed.inject(ToastService).toasts()[1].message).toBe(
+      'The GIC of EQ Bank runs to Jan 1, 2029 again',
+    );
+    await flushReload([cashable]);
+  });
+
+  it('offers no cash out for a GIC that is not cashable, not started, or renewed', async () => {
+    const renewed = gic({ id: 'g4', cashable: true, renewedToId: 'g2' });
+    await load(ladder, [upcoming, active, renewed]);
+
+    expect(root().textContent).not.toContain('Cash out');
+    const today = '2026-10-15';
+    expect(cashOutDays(gic({ startDate: '2026-10-15' }), today)).toBeNull();
+    expect(cashOutDays(gic(), today)).toEqual({ min: '2026-01-02', max: '2026-10-15' });
+    expect(cashOutDays(gic({ maturityDate: '2026-06-01' }), today)).toEqual({
+      min: '2026-01-02',
+      max: '2026-05-31',
+    });
+  });
+
+  it('names the kind of a term deposit or a bond, and opens the documents of a GIC', async () => {
+    const bond = gic({ id: 'g7', issuer: 'Canada', kind: GicKind.Bond });
+    await load(ladder, [bond]);
+
+    expect(root().querySelector('[data-testid="gic-kind"]')!.textContent!.trim()).toBe('Bond');
+    [...root().querySelectorAll<HTMLButtonElement>('.gic-actions button')]
+      .find((b) => text(b) === 'Documents')!
+      .click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(document.querySelector('.modal-dialog-box h2')!.textContent!.trim()).toBe(
+      'Documents of the bond of Canada',
+    );
+    const request = http.expectOne((r) => r.url === '/api/documents/by-link');
+    expect(request.request.params.get('kind')).toBe('Money.Gic');
+    expect(request.request.params.get('id')).toBe('g7');
+    request.flush([]);
+    await stable();
+  });
+
+  it('marks the GIC of the address (?gic=)', async () => {
+    startUrl = '/?gic=g3';
+    await load(ladder, [active, matured]);
+
+    const marked = root().querySelector('[aria-label="GICs"] li.is-highlighted')!;
+    expect(marked.id).toBe('gic-g3');
+    expect(marked.getAttribute('aria-current')).toBe('true');
+    expect(root().querySelectorAll('[aria-label="GICs"] li.is-highlighted').length).toBe(1);
   });
 
   it('names the cash account of a GIC, and what deleting it changes', async () => {

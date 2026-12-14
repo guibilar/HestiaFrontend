@@ -20,3 +20,10 @@ export enum GicStatus {
   Active = 'Active',
   Matured = 'Matured',
 }
+
+/** What a fixed-income product is. The rules are the same; a bond is not a deposit, so CDIC does not insure it. */
+export enum GicKind {
+  Gic = 'Gic',
+  TermDeposit = 'TermDeposit',
+  Bond = 'Bond',
+}

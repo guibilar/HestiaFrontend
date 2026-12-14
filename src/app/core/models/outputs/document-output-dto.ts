@@ -39,6 +39,9 @@ export interface DocumentFileDto {
 /** The link kind of a finance transaction. */
 export const MONEY_TRANSACTION_LINK = 'Money.Transaction';
 
+/** The link kind of a GIC (or a term deposit or a bond) in Money. */
+export const MONEY_GIC_LINK = 'Money.Gic';
+
 /** A link from a document to something in another module, for example a transaction. */
 export interface DocumentLinkDto {
   id: string;

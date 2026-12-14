@@ -1,4 +1,4 @@
-import { GicInterest } from '../../core/models/enums/gic';
+import { GicInterest, GicKind } from '../../core/models/enums/gic';
 
 export const GIC_INTEREST_LABELS: Record<GicInterest, string> = {
   [GicInterest.CompoundAnnually]: 'Compounded yearly',
@@ -18,6 +18,20 @@ export const GIC_INTERESTS: readonly GicInterest[] = [
   GicInterest.PaidAnnually,
   GicInterest.PaidMonthly,
 ];
+
+export const GIC_KIND_LABELS: Record<GicKind, string> = {
+  [GicKind.Gic]: 'GIC',
+  [GicKind.TermDeposit]: 'Term deposit',
+  [GicKind.Bond]: 'Bond',
+};
+
+/** The order of the kinds in a form. */
+export const GIC_KINDS: readonly GicKind[] = [GicKind.Gic, GicKind.TermDeposit, GicKind.Bond];
+
+/** "GIC", "Term deposit", "Bond": the kind of a product (a GIC from a server before kinds). */
+export function kindLabel(kind: GicKind | undefined): string {
+  return GIC_KIND_LABELS[kind ?? GicKind.Gic];
+}
 
 /** "4.25%": a rate without the zeros at its end. */
 export function formatRate(rate: number): string {

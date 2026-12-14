@@ -42,6 +42,18 @@
         }
       </span>
     </div>
+  } @else if (gicId) {
+    <div class="alert alert-info d-flex align-items-start gap-2" data-testid="link-target">
+      <app-icon name="link" [size]="16" class="mt-1" />
+      <span>
+        After the upload, the document is linked to the GIC
+        @if (gicName(); as name) {
+          <strong>{{ name }}</strong>.
+        } @else {
+          that you came from.
+        }
+      </span>
+    </div>
   }
 
   <form class="d-flex flex-column gap-4" novalidate (submit)="$event.preventDefault(); submit()">
