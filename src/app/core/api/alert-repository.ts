@@ -23,4 +23,12 @@ export class AlertRepository {
     if (order === 'module') params = params.set('order', 'module');
     return this.http.get<AlertListDto>(this.url, { params });
   }
+
+  /**
+   * Sends one test push notification through the server's ntfy topic. 400 when push is off on the server, or when
+   * ntfy refused it (the reason is in the problem details).
+   */
+  sendTestPush(): Observable<void> {
+    return this.http.post<void>(`${this.url}/push/test`, null);
+  }
 }

@@ -37,6 +37,8 @@ import { DataChangesService } from '../../data/data-changes.service';
 import { StatementImportLauncher } from '../../data/statement-import-launcher.service';
 import { TransactionAddLauncher } from '../../data/transaction-add-launcher.service';
 import { DocumentRepository } from '../../api/document-repository';
+import { AlertRepository } from '../../api/alert-repository';
+import { validationDetail } from '../../../shared/utils/problem-detail';
 import { MAIN_MENU, activeModules } from '../../modules/module-registry';
 import { TaskCountsService } from '../../data/task-counts.service';
 import { amountsHidden, toggleAmountsHidden } from '../../../shared/utils/privacy';
@@ -73,6 +75,7 @@ export class ShellComponent {
   protected readonly amountsHidden = amountsHidden;
   protected readonly toggleAmountsHidden = toggleAmountsHidden;
   private readonly toasts = inject(ToastService);
+  private readonly alerts = inject(AlertRepository);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly mainMenu = MAIN_MENU;
@@ -84,6 +87,7 @@ export class ShellComponent {
   readonly confirmingSignOutOthers = signal(false);
   /** The small menu of the account (password, sign-out). */
   readonly accountMenuOpen = signal(false);
+  readonly sendingTestPush = signal(false);
   /** The import panel opens from Money and Capture; the shell shows it over any page. */
   protected readonly importer = inject(StatementImportLauncher);
   /** "Add transaction" opens from Capture and the Transactions page; the shell shows it over any page too. */
@@ -133,6 +137,22 @@ export class ShellComponent {
   openChangePassword(): void {
     this.accountMenuOpen.set(false);
     this.changingPassword.set(true);
+  }
+
+  /** Sends one test notification to the ntfy topic of the server (Alerts:Push), to check the phone gets it. */
+  sendTestPush(): void {
+    this.accountMenuOpen.set(false);
+    this.sendingTestPush.set(true);
+    this.alerts.sendTestPush().subscribe({
+      next: () => {
+        this.sendingTestPush.set(false);
+        this.toasts.success('Sent a test notification. Look for it in the ntfy app.');
+      },
+      error: (error: unknown) => {
+        this.sendingTestPush.set(false);
+        this.toasts.error(validationDetail(error, 'Could not send the test notification.'));
+      },
+    });
   }
 
   openSignOutOthers(): void {

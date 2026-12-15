@@ -353,7 +353,7 @@ describe('ShellComponent', () => {
       Array.from(element.querySelectorAll('#account-menu [role="menuitem"]')).map((item) =>
         item.textContent!.trim(),
       ),
-    ).toEqual(['Change password', 'Sign out other devices', 'Sign out']);
+    ).toEqual(['Change password', 'Test push notification', 'Sign out other devices', 'Sign out']);
     // A click elsewhere closes it.
     document.body.click();
     await fixture.whenStable();
@@ -403,6 +403,31 @@ describe('ShellComponent', () => {
     expect(toasts.toasts().map((t) => t.message)).toEqual([
       'Signed out 2 other sessions',
       'No other devices were signed in',
+    ]);
+  });
+
+  it('sends a test push notification, and says why it could not', async () => {
+    const fixture = TestBed.createComponent(ShellComponent);
+    const shell = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    const toasts = TestBed.inject(ToastService);
+
+    shell.sendTestPush();
+    http.expectOne({ method: 'POST', url: '/api/alerts/push/test' }).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    shell.sendTestPush();
+    http
+      .expectOne('/api/alerts/push/test')
+      .flush(
+        { errors: { push: ['Push notifications are off.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    expect(toasts.toasts().map((t) => t.message)).toEqual([
+      'Sent a test notification. Look for it in the ntfy app.',
+      'Push notifications are off.',
     ]);
   });
 });

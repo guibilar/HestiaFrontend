@@ -142,6 +142,19 @@
               <app-icon name="key" /> Change password
             </button>
           </li>
+          @if (auth.canWrite()) {
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                class="menu-item"
+                [disabled]="sendingTestPush()"
+                (click)="sendTestPush()"
+              >
+                <app-icon name="bell" /> Test push notification
+              </button>
+            </li>
+          }
           <li role="none">
             <button type="button" role="menuitem" class="menu-item" (click)="openSignOutOthers()">
               <app-icon name="devices" /> Sign out other devices

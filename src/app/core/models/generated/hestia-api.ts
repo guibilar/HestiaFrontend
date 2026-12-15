@@ -24,6 +24,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/alerts/push/test': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sends one test push notification (Alerts:Push). 400 when push is off or the server refuses it. */
+    post: operations['TestPushNotification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/sample/activity': {
     parameters: {
       query?: never;
@@ -91,6 +108,26 @@ export interface paths {
      * @description from: default today; to: default from + 30 days; at most 400 days. Items: events (with each occurrence of a repeated event), tasks due, birthdays, reach-out days, loans due, documents that expire, and warranties that end. On each day, the things of the whole day come first, then by time.
      */
     get: operations['GetCalendar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/calendar/feed.ics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The Calendar as an iCalendar feed, for a calendar app to subscribe to.
+     * @description The items of all modules from 30 days before today to 365 days after it (Calendar:Feed), one VEVENT each, without the tasks that are done. A calendar app reads it with ?token=<Identity:FeedToken> (it cannot send a cookie or a header); the session cookie and the read-only token work too.
+     */
+    get: operations['GetCalendarFeed'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2143,6 +2180,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/subscriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The recurring payments that Finance found, each with the decision of the user (New, Tracked, or Ignored).
+     * @description The new ones first, then the tracked ones, then the ignored ones; the stopped ones last in each group; then the most expensive a year first. trackedMonthly and trackedYearly add the tracked ones that are not stopped.
+     */
+    get: operations['ListSubscriptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/subscriptions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Tracks or ignores a recurring payment, with an optional name, reminder, and notes.
+     * @description 404 when Finance does not find the payment now. remindDaysBefore (0 to 60) makes an alert that many days before each charge.
+     */
+    put: operations['SetSubscription'];
+    post?: never;
+    /** Removes the decision about a recurring payment: it is New again. */
+    delete: operations['ResetSubscription'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/tasks': {
     parameters: {
       query?: never;
@@ -4052,9 +4130,65 @@ export interface components {
       budgets?: components['schemas']['BudgetForecast'][];
     };
     /** @enum {unknown} */
-    StatementFormat: 'Cibc' | 'Neo' | 'Manual' | 'Wealthsimple';
+    StatementFormat: 'Cibc' | 'Neo' | 'Manual' | 'Wealthsimple' | 'EqBank';
     /** @enum {unknown} */
     Status: 'Active' | 'Inactive';
+    SubscriptionCategoryDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      color: string;
+    };
+    /** @enum {unknown} */
+    SubscriptionDecision: 'New' | 'Tracked' | 'Ignored';
+    SubscriptionDto: {
+      id: string;
+      merchant: string;
+      name: string;
+      cadence: string;
+      /** Format: double */
+      amount: number | string;
+      variableAmount: boolean;
+      /** Format: date */
+      lastDate: string;
+      /** Format: date */
+      nextDate: string;
+      /** Format: double */
+      monthlyCost: number | string;
+      /** Format: double */
+      yearlyCost: number | string;
+      paymentStatus: string;
+      category: null | components['schemas']['SubscriptionCategoryDto'];
+      priceChange: null | components['schemas']['SubscriptionPriceChangeDto'];
+      decision: components['schemas']['SubscriptionDecision'];
+      /** Format: int32 */
+      remindDaysBefore: null | number | string;
+      notes: null | string;
+    };
+    SubscriptionListDto: {
+      items: components['schemas']['SubscriptionDto'][];
+      /** Format: double */
+      trackedMonthly: number | string;
+      /** Format: double */
+      trackedYearly: number | string;
+      /** Format: int32 */
+      newCount: number | string;
+    };
+    SubscriptionPriceChangeDto: {
+      /** Format: double */
+      from: number | string;
+      /** Format: double */
+      to: number | string;
+      /** Format: date */
+      since: string;
+    };
+    SubscriptionRequest: {
+      decision: components['schemas']['SubscriptionDecision'];
+      name?: null | string;
+      /** Format: int32 */
+      remindDaysBefore?: null | number | string;
+      notes?: null | string;
+    };
     TagCountDto: {
       name: string;
       /** Format: int32 */
@@ -4554,6 +4688,24 @@ export interface operations {
       };
     };
   };
+  TestPushNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   GetToday: {
     parameters: {
       query?: {
@@ -4595,6 +4747,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CalendarDto'];
+        };
+      };
+    };
+  };
+  GetCalendarFeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/calendar': string;
         };
       };
     };
@@ -7760,6 +7932,72 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SearchDto'];
         };
+      };
+    };
+  };
+  ListSubscriptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriptionListDto'];
+        };
+      };
+    };
+  };
+  SetSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubscriptionRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriptionDto'];
+        };
+      };
+    };
+  };
+  ResetSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

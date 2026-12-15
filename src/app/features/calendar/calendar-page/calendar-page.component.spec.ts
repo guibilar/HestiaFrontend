@@ -282,6 +282,18 @@ describe('CalendarPageComponent', () => {
     expect(text(byId('partial')!)).toBe('Some dates could not load: Tasks.');
     expect(byId('add-event')).toBeNull();
     expect(byId('import')).toBeNull();
+    // Reading the feed address needs no write access.
+    expect(byId('subscribe')).not.toBeNull();
+  });
+
+  it('shows the address of the calendar feed', async () => {
+    await start();
+    http.expectOne((r) => r.url === '/api/calendar').flush(testCalendar([]));
+    await settle();
+
+    byId('subscribe')!.click();
+    await settle();
+    expect(byId<HTMLInputElement>('feed-url')!.value).toContain('/api/calendar/feed.ics?token=');
   });
 
   it('sums up an import', () => {
