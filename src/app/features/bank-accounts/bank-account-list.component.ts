@@ -21,6 +21,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { BankAccountFormComponent } from './bank-account-form.component';
 import { AccountBalancesComponent } from './account-balances.component';
+import { UnmatchedTransfersComponent } from './unmatched-transfers.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
 /**
@@ -39,6 +40,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
     IconComponent,
     ModalComponent,
     SkeletonComponent,
+    UnmatchedTransfersComponent,
   ],
   templateUrl: './bank-account-list.component.html',
   styleUrl: './bank-account-list.component.scss',

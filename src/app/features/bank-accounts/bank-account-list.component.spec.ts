@@ -48,8 +48,16 @@ describe('BankAccountListComponent', () => {
   const deleteButton = (name: string) =>
     root().querySelector<HTMLButtonElement>(`[aria-label="Delete ${name}"]`)!;
 
+  /** The card of transfers with no other side loads on its own (its own spec covers it). */
+  function noUnmatchedTransfers(): void {
+    http
+      .match((r) => r.url === '/api/Reports/unmatched-transfers')
+      .forEach((r) => r.flush({ windowDays: 5, transfers: [], checkedCount: 0 }));
+  }
+
   async function load(list: AccountOutputDto[] = accounts): Promise<void> {
     TestBed.tick();
+    noUnmatchedTransfers();
     http.expectOne({ method: 'GET', url: '/api/Accounts' }).flush(list);
     // Let the load settle: reload() is ignored while a load is still in progress.
     await fixture.whenStable();
@@ -77,7 +85,10 @@ describe('BankAccountListComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    noUnmatchedTransfers();
+    http.verify();
+  });
 
   it('lists the accounts with their type, statement format and transaction count', async () => {
     await load([accounts[0], { ...accounts[1], format: StatementFormat.Neo }, accounts[2]]);
@@ -107,6 +118,7 @@ describe('BankAccountListComponent', () => {
 
   it('offers a retry when loading fails', async () => {
     TestBed.tick();
+    noUnmatchedTransfers();
     http.expectOne('/api/Accounts').flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 

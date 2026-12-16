@@ -23,6 +23,8 @@ export interface TransactionOutputDto {
   flow: Flow;
   /** Picked by hand: re-applying the flow rules leaves it alone. */
   flowLocked: boolean;
+  /** A transfer whose other side is not in Hestia, and that is right: the unmatched transfers leave it out. */
+  transferChecked?: boolean;
   budgetId: string;
   budget?: BudgetOutputDto | null;
   /** A note of one's own, up to 500 characters. */
