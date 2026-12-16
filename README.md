@@ -407,6 +407,7 @@ Statements are imported into an **account** (`/money/accounts`): a name, a type 
 investment) and its statement format, which the import reads:
 
 - CIBC CSV;
+- EQ Bank CSV (the export of a savings account and its sub-accounts);
 - Neo Financial CSV or PDF;
 - Wealthsimple PDF;
 - none, for an account kept by hand.

@@ -6,4 +6,6 @@ export enum StatementFormat {
   Wealthsimple = 'Wealthsimple',
   /** The bank offers no export: transactions are added by hand. */
   Manual = 'Manual',
+  /** EQ Bank's CSV export: a header line, one signed amount, and the balance after each row. */
+  EqBank = 'EqBank',
 }

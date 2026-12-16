@@ -46,7 +46,14 @@ export class BankAccountFormComponent implements OnInit {
   readonly isEditing = computed(() => this.account() !== null);
   readonly types = Object.values(AccountType);
   readonly typeLabels = ACCOUNT_TYPE_LABELS;
-  readonly formats = Object.values(StatementFormat);
+  /** The banks first, in the order of their labels, then "No files". */
+  readonly formats = [
+    StatementFormat.Cibc,
+    StatementFormat.EqBank,
+    StatementFormat.Neo,
+    StatementFormat.Wealthsimple,
+    StatementFormat.Manual,
+  ];
   readonly formatLabels = STATEMENT_FORMAT_LABELS;
   readonly maxName = TEXT_LIMITS.accountName;
   readonly plans = Object.values(RegisteredPlan);

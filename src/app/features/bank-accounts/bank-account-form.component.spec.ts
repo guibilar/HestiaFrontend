@@ -48,10 +48,32 @@ describe('BankAccountFormComponent', () => {
 
     component.onSubmit();
 
-    expect(options).toEqual(['CIBC', 'Neo Financial', 'Wealthsimple', 'No files (add by hand)']);
+    expect(options).toEqual([
+      'CIBC',
+      'EQ Bank',
+      'Neo Financial',
+      'Wealthsimple',
+      'No files (add by hand)',
+    ]);
     expect(submitted).toEqual([
       { name: 'Neo card', type: AccountType.CreditCard, format: StatementFormat.Neo },
     ]);
+  });
+
+  it('adds an EQ Bank savings account', () => {
+    create(null);
+    component.form.patchValue({ name: 'EQ savings', type: AccountType.Savings });
+    component.form.controls.format.setValue(StatementFormat.EqBank);
+
+    component.onSubmit();
+
+    expect(submitted[0]).toEqual(
+      expect.objectContaining({
+        name: 'EQ savings',
+        type: AccountType.Savings,
+        format: StatementFormat.EqBank,
+      }),
+    );
   });
 
   it('lists the types by their labels', () => {

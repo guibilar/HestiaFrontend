@@ -26,6 +26,7 @@ export const STATEMENT_FORMAT_LABELS: Record<StatementFormat, string> = {
   [StatementFormat.Cibc]: 'CIBC',
   [StatementFormat.Neo]: 'Neo Financial',
   [StatementFormat.Wealthsimple]: 'Wealthsimple',
+  [StatementFormat.EqBank]: 'EQ Bank',
   [StatementFormat.Manual]: 'No files (add by hand)',
 };
 
