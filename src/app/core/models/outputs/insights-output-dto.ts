@@ -1,3 +1,4 @@
+import { TransactionOutputDto } from './transaction-output-dto';
 import { BudgetPeriod } from '../enums/budget-period';
 import { CategoryReference } from './category-output-dto';
 import { MerchantTotalDto } from './transaction-breakdown-output-dto';
@@ -86,6 +87,24 @@ export interface UncategorisedReportDto {
   merchants: UncategorisedMerchantDto[];
   /** Every transaction a rule could sort, across all of them. */
   transactionCount: number;
+}
+
+/** A transfer with no other side: no row of the same amount, the other way, on another account, within the window. */
+export interface UnmatchedTransfer {
+  transaction: TransactionOutputDto;
+  /** Within the window before today: the other side can still arrive. */
+  recent?: boolean;
+  /** A row that fits but isn't counted as a transfer (a card payment counted as spending, say). */
+  possibleMatch?: TransactionOutputDto | null;
+}
+
+export interface UnmatchedTransfersReport {
+  /** How many days apart the two sides can be. */
+  windowDays?: number;
+  /** Newest first. */
+  transfers?: UnmatchedTransfer[];
+  /** Marked as checked: left out of the list unless asked for. */
+  checkedCount?: number;
 }
 
 export interface ReviewCategoryDto {

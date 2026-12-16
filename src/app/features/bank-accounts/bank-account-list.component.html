@@ -154,6 +154,8 @@
   </p>
 }
 
+<app-unmatched-transfers />
+
 @if (editing() !== undefined) {
   <app-modal [title]="editing() ? 'Edit account' : 'New account'" (closed)="editing.set(undefined)">
     <app-bank-account-form

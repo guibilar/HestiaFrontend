@@ -877,6 +877,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Reports/unmatched-transfers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Transfers with no other side: no row of the same amount, in the other direction, on another account, within a few days.
+     * @description A statement not imported yet, a row that is no transfer, or money to an account that Hestia doesn't track. The ones marked as checked are left out unless includeChecked is true. Each can carry a possible match: a row that fits but isn't a transfer.
+     */
+    get: operations['GetUnmatchedTransfers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Reports/review': {
     parameters: {
       query?: never;
@@ -1235,6 +1255,26 @@ export interface paths {
     put?: never;
     /** Brings back a deleted (hidden) transaction. */
     post: operations['RestoreTransaction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Transaction/{id}/TransferChecked': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Marks a transfer with no other side as checked (the unmatched transfers leave it out), or takes the mark off.
+     * @description Only a transfer can be marked. The mark moves no balance and changes no report.
+     */
+    put: operations['SetTransferChecked'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -4543,6 +4583,7 @@ export interface components {
       accountType?: components['schemas']['AccountType'];
       flow?: components['schemas']['Flow'];
       flowLocked?: boolean;
+      transferChecked?: boolean;
       /** Format: uuid */
       budgetId?: null | string;
       budget?: null | components['schemas']['BudgetReferenceDto'];
@@ -4563,6 +4604,9 @@ export interface components {
       note?: null | string;
       tagIds?: null | string[];
     };
+    TransferCheckInputDto: {
+      checked: null | boolean;
+    };
     UncategorisedMerchant: {
       keyword?: string;
       /** Format: int32 */
@@ -4577,6 +4621,18 @@ export interface components {
       merchants?: components['schemas']['UncategorisedMerchant'][];
       /** Format: int32 */
       transactionCount?: number | string;
+    };
+    UnmatchedTransfer: {
+      transaction: components['schemas']['TransactionOutputDto'];
+      recent?: boolean;
+      possibleMatch?: null | components['schemas']['TransactionOutputDto'];
+    };
+    UnmatchedTransfersReport: {
+      /** Format: int32 */
+      windowDays?: number | string;
+      transfers?: components['schemas']['UnmatchedTransfer'][];
+      /** Format: int32 */
+      checkedCount?: number | string;
     };
     UpcomingBirthdayDto: {
       /** Format: uuid */
@@ -6145,6 +6201,28 @@ export interface operations {
       };
     };
   };
+  GetUnmatchedTransfers: {
+    parameters: {
+      query?: {
+        includeChecked?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnmatchedTransfersReport'];
+        };
+      };
+    };
+  };
   GetReviewReport: {
     parameters: {
       query?: {
@@ -6651,6 +6729,32 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  SetTransferChecked: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TransferCheckInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TransactionOutputDto'];
+        };
       };
     };
   };

@@ -427,6 +427,12 @@ a savings account is a transfer. Flow rules (the Rules page's "Money in and tran
 that by keyword; the longest matching keyword wins. A flow or category picked by hand on a transaction
 is kept when the rules are re-applied ("Apply rules").
 
+The Accounts page also lists the **transfers with no other side**: a transfer with no row of the same amount, the other
+way, on another account, within 5 days. A statement is missing, or the row is no transfer. A row that fits but counts
+as something else (a card payment counted as a refund, say) shows as a possible match, with "Make it a transfer". "OK"
+marks a transfer whose other side is not in Hestia (money to an account you don't track), so it isn't listed again.
+The net worth needs no pairing: each account's balance moves on its own.
+
 ## Charts
 
 The charts share one look (`shared/charts/chart-theme.ts`):

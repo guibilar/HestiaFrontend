@@ -19,6 +19,7 @@ import {
   ReviewReportDto,
   SpendingForecastDto,
   UncategorisedReportDto,
+  UnmatchedTransfersReport,
 } from '../models/outputs/insights-output-dto';
 
 @Injectable({
@@ -64,6 +65,13 @@ export class ReportsRepository {
   }
 
   /** Merchants left in Other because no rule names them. */
+  /** Transfers with no other side; the ones marked as checked too when asked for. */
+  getUnmatchedTransfers(includeChecked = false): Observable<UnmatchedTransfersReport> {
+    return this.http.get<UnmatchedTransfersReport>(`${this.baseUrl}/unmatched-transfers`, {
+      params: { includeChecked },
+    });
+  }
+
   getUncategorised(): Observable<UncategorisedReportDto> {
     return this.http.get<UncategorisedReportDto>(`${this.baseUrl}/uncategorised`);
   }

@@ -64,6 +64,13 @@ export class TransactionRepository {
     return this.http.post<BulkUpdateResultDto>(`${this.baseUrl}/Bulk`, input);
   }
 
+  /** Marks a transfer with no other side as checked, or takes the mark off. */
+  setTransferChecked(id: string, checked: boolean): Observable<TransactionOutputDto> {
+    return this.http.put<TransactionOutputDto>(`${this.baseUrl}/${id}/TransferChecked`, {
+      checked,
+    });
+  }
+
   applyRules(): Observable<ApplyRulesResultOutputDto> {
     return this.http.post<ApplyRulesResultOutputDto>(`${this.baseUrl}/ApplyRules`, null);
   }
