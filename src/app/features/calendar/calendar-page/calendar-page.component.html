@@ -31,6 +31,15 @@
         Agenda
       </button>
     </div>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      (click)="showingFeed.set(true)"
+      data-testid="subscribe"
+    >
+      <app-icon name="link" [size]="16" />
+      <span class="ms-1">Subscribe</span>
+    </button>
     @if (canWrite()) {
       <label
         class="btn btn-sm btn-outline-secondary mb-0"
@@ -282,5 +291,11 @@
         {{ importing() ? 'Importing…' : 'Import' }}
       </button>
     </div>
+  </app-modal>
+}
+
+@if (showingFeed()) {
+  <app-modal title="Subscribe in another calendar app" (closed)="showingFeed.set(false)">
+    <app-calendar-feed />
   </app-modal>
 }

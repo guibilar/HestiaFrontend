@@ -30,6 +30,13 @@ describe('AlertRepository', () => {
     req.flush({ checkedAt: null, modules: [], alerts: [] });
   });
 
+  it('sends a test push notification', () => {
+    repository.sendTestPush().subscribe();
+    const req = http.expectOne('/api/alerts/push/test');
+    expect(req.request.method).toBe('POST');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('asks for a new check with refresh=true', () => {
     repository.get(true).subscribe();
     const req = http.expectOne('/api/alerts?refresh=true');

@@ -155,8 +155,11 @@ Total can also count spending by itself, by categories or by a merchant (part of
 once a merchant is typed, and the merchant once a category is ticked.
 
 **Subscriptions.** Payments that come again and again (subscriptions, bills, rent), found in the last two years of
-spending: what each costs a month and a year, when the next one is due, and price changes. Ones that stopped are
-listed apart.
+spending (`GET /api/subscriptions`, the Subscriptions module of Hestia.Api). The page groups them: **To review** (new),
+**Tracked**, **Ignored** and **Stopped**. "Track" opens a dialog for a name, a reminder before each charge (an alert
+on Today, and on the phone with push on) and notes; "Ignore" is for rent, transfers and the like, with "Undo". The
+totals add the tracked ones only. The server keeps the decisions; a tracked subscription is also on the Calendar. A
+read-only user sees the list without the buttons.
 
 **Net worth.** What the accounts and investments hold, less what the cards owe, over the last twelve months, and each
 account's latest balance (entered by hand, or from a Wealthsimple statement).
@@ -471,8 +474,16 @@ Development, sign in as `dev` / `development-only`.
 The answer of `me` (and of the sign-in) has a `scope`: `full` or `read-only` (T60). `AuthService.canWrite()` is false
 for `read-only`, and the pages hide or disable their write actions: Capture, Documents, the Documents section of a
 transaction, Tasks, Home (the export still works), "Import statements" in Money, and "Add transaction", "Import statement" and "Apply rules" on
-Transactions. A missing `scope` (an older Hestia.Api) counts as `full`. Tests sign in as a read-only user with
+Transactions, the buttons of Subscriptions, and "Test push notification". A missing `scope` (an older Hestia.Api) counts as `full`. Tests sign in as a read-only user with
 `testing/test-auth.ts`.
+
+**The account menu** (the "…" button next to the user name) has "Change password", "Test push notification" (`POST
+/api/alerts/push/test`: the server sends one notification to its ntfy topic, or says why it could not), "Sign out
+other devices" and "Sign out".
+
+**Calendar feed.** "Subscribe" on the Calendar page shows the address of the feed (`/api/calendar/feed.ics?token=…`)
+for another calendar app. The app never sees the feed token: the user puts the server's `HESTIA_FEED_TOKEN` in place of
+`YOUR_FEED_TOKEN`.
 
 ## Scripts
 

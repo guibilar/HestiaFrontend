@@ -34,6 +34,7 @@ import {
   whenText,
 } from '../calendar';
 import { EventDialogComponent, EventDialogTarget } from '../event-dialog/event-dialog.component';
+import { CalendarFeedComponent } from '../calendar-feed/calendar-feed.component';
 
 /** The views of the page. */
 export type CalendarView = 'month' | 'agenda';
@@ -53,6 +54,7 @@ export const CELL_ITEMS = 3;
 @Component({
   selector: 'app-calendar-page',
   imports: [
+    CalendarFeedComponent,
     NgTemplateOutlet,
     ErrorStateComponent,
     IconComponent,
@@ -133,6 +135,8 @@ export class CalendarPageComponent {
   readonly dialog = signal<EventDialogTarget | null>(null);
 
   readonly importing = signal(false);
+  /** The dialog with the address of the calendar feed, for another calendar app. */
+  readonly showingFeed = signal(false);
   readonly importPreview = signal<{
     ics: string;
     fileName: string;
