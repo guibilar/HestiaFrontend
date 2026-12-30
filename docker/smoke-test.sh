@@ -29,6 +29,9 @@ header "$BASE/api/documents/d1" | grep -qi '^x-frame-options: DENY' || fail "a d
 curl -sf "$BASE/transactions" | grep -q '<app-root>' || fail "SPA fallback for /transactions"
 curl -sf "$BASE/money/transactions" | grep -q '<app-root>' || fail "SPA fallback for /money/transactions"
 header "$BASE/theme.js" | grep -qi '^cache-control: no-cache' || fail "theme.js must be revalidated"
+header "$BASE/favicon.svg" | grep -qi '^cache-control: no-cache' || fail "favicon.svg must be revalidated"
+header "$BASE/favicon.ico" | grep -qi '^cache-control: no-cache' || fail "favicon.ico must be revalidated"
+header "$BASE/apple-touch-icon.png" | grep -qi '^cache-control: no-cache' || fail "apple-touch-icon.png must be revalidated"
 
 # Statements up to 5 MB must reach the API instead of being rejected by nginx (413).
 tmp=$(mktemp)
