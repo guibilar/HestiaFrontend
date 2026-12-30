@@ -65,9 +65,10 @@ server {
     }
 
     # Files without a content hash in their name must be revalidated, or updates never reach browsers.
-    location ~ ^/(theme\.js|favicon\.ico)$ {
+    location ~ ^/(theme\.js|favicon\.(?:ico|svg)|apple-touch-icon\.png)$ {
         add_header Cache-Control "no-cache";
         include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
     }
 
     # Hashed bundles never change, so browsers can cache them for good.
