@@ -3,6 +3,7 @@ import {
   accentOf,
   addMonths,
   dayHeading,
+  isMonth,
   itemIcon,
   itemsOn,
   joinRepeat,
@@ -23,6 +24,13 @@ describe('calendar helpers', () => {
     expect(weeks[4][6]).toBe('2026-10-31');
     expect(monthWeeks('2026-08-01').length).toBe(6);
     expect(monthTitle('2026-10-16')).toBe('October 2026');
+  });
+
+  it('knows the months that an address can ask for', () => {
+    expect(['2026-01', '2026-12'].every(isMonth)).toBe(true);
+    expect(['2026-13', '2026-00', '0999-01', '9999-12', '2026-1', '', null].some(isMonth)).toBe(
+      false,
+    );
   });
 
   it('moves days and months over their ends', () => {

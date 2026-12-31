@@ -137,6 +137,42 @@ describe('CalendarPageComponent', () => {
     expect(byId('day-items')!.querySelectorAll('button.item').length).toBe(1);
   });
 
+  it('shows this month for a month that does not exist', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 16, 12));
+    await start('/calendar?month=2026-13');
+    answerRange('2026-09-27', '2026-10-31');
+    await settle();
+
+    expect(text(byId('month-title')!)).toBe('October 2026');
+  });
+
+  it('keeps the time zone of an event that it changes', async () => {
+    await start();
+    answerRange('2026-09-27', '2026-10-31');
+    await settle();
+    byId('day-items')!.querySelectorAll<HTMLButtonElement>('button.item')[1].click();
+    const event = testCalendarEvent({ timeZone: 'Asia/Tokyo', repeat: 'FREQ=WEEKLY;BYDAY=WE' });
+    http.expectOne('/api/calendar/events/ev1').flush(event);
+    await settle();
+    const title = byId<HTMLInputElement>('event-title')!;
+    title.value = 'Call';
+    title.dispatchEvent(new Event('input'));
+    byId('event-save')!.click();
+
+    const request = http.expectOne((r) => r.method === 'PUT');
+    expect(request.request.body).toEqual(
+      expect.objectContaining({
+        title: 'Call',
+        timeZone: 'Asia/Tokyo',
+        repeat: 'FREQ=WEEKLY;BYDAY=WE',
+      }),
+    );
+    request.flush(event);
+    await settle();
+    answerRange('2026-09-27', '2026-10-31');
+  });
+
   it('opens the page of another module, and the dialog of an event', async () => {
     await start();
     answerRange('2026-09-27', '2026-10-31');

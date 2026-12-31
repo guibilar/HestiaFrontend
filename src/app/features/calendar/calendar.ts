@@ -39,6 +39,11 @@ export function addMonths(day: string, months: number): string {
   return isoDay(date);
 }
 
+/** Whether the text of an address is a month to show ("2026-10"), from 1900 to 2199. */
+export function isMonth(text: string | null): text is string {
+  return !!text && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(text);
+}
+
 /** "October 2026". */
 export function monthTitle(day: string): string {
   return new Date(`${monthStart(day)}T12:00:00`).toLocaleDateString('en-US', {
