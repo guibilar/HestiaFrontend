@@ -25,6 +25,7 @@ import {
   dayHeading,
   isoDay,
   itemIcon,
+  isMonth,
   itemsOn,
   monthStart,
   monthTitle,
@@ -86,7 +87,8 @@ export class CalendarPageComponent {
   /** The first day of the month on screen. */
   readonly month = computed(() => {
     const asked = this.query().get('month');
-    return asked && /^\d{4}-\d{2}$/.test(asked) ? `${asked}-01` : monthStart(this.localToday);
+    // An address with another month ("2026-13") shows this month: its weeks would never end.
+    return isMonth(asked) ? `${asked}-01` : monthStart(this.localToday);
   });
   readonly weeks = computed(() => monthWeeks(this.month()));
   /**

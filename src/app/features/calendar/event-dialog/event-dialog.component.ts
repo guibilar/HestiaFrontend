@@ -137,6 +137,17 @@ export class EventDialogComponent implements OnInit {
       this.form.controls.endDate.setValue(startDate);
   }
 
+  /**
+   * The zone of the event: a repeat runs on its local clock, so a change keeps it ("Tuesdays, 9 AM in Tokyo" stays so).
+   * A new event, or one that gets a time now, takes the browser's.
+   */
+  private timeZone(allDay: boolean): string {
+    const event = this.event();
+    return event && event.allDay === allDay
+      ? event.timeZone
+      : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+
   request(): CalendarEventRequest | null {
     const v = this.form.getRawValue();
     const title = v.title.trim();
@@ -170,7 +181,7 @@ export class EventDialogComponent implements OnInit {
         location: v.location.trim() || null,
         notes: v.notes.trim() || null,
         repeat,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: this.timeZone(v.allDay),
       };
     }
     const startsAt = moment(v.startDate, v.startTime);
@@ -187,7 +198,7 @@ export class EventDialogComponent implements OnInit {
       location: v.location.trim() || null,
       notes: v.notes.trim() || null,
       repeat,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timeZone: this.timeZone(v.allDay),
     };
   }
 
