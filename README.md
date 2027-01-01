@@ -19,15 +19,16 @@ Hestia should feel like home, not like a bank. The identity is called **Hearth**
 
 ## The shell and the modules
 
-The main menu is the same as on Android: **Today**, **Timeline**, **Capture**, **Modules** and **Search**. On wide
-screens it is the sidebar, with the active modules below it. On narrow screens it is a bottom bar, with Capture as the
-round centre action; the menu button at the top opens the modules and the account actions.
+The main menu is the same as on Android: **Today**, **Calendar**, **Add**, **Modules** and **Search**. On wide
+screens it is the sidebar, which lists the modules and the Timeline itself, so it has no Modules entry. On narrow screens
+it is a bottom bar, with Add as the centre action; the Modules page then has the modules, the Timeline, and the account
+actions.
 
 | Page      | Path           | What it shows                                                                                                                     |
 | --------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Today     | `/today`       | Cards from the Today API: Money tiles, "Needs attention", modules still to come                                                   |
 | Timeline  | `/timeline`    | What happened in all modules, day by day (below)                                                                                  |
-| Capture   | `/capture`     | "Add transaction", "Import statements", "Add document", "Add task", "Add item", "Add person", "Quick note" and "Write in journal" |
+| Add       | `/capture`     | "Add transaction", "Import statements", "Add document", "Add task", "Add item", "Add person", "Quick note" and "Write in journal" |
 | Modules   | `/modules`     | Every module: Money, Documents, Tasks, Home, People and Journal                                                                   |
 | Search    | `/search`      | One search across all modules (below)                                                                                             |
 | Money     | `/money/…`     | The finance pages below, with their own sub-menu                                                                                  |
@@ -56,15 +57,15 @@ only shows them:
 
 The models are in `core/models/outputs/today-output-dto.ts`, written by hand from the Hestia OpenAPI document.
 
-The Money sub-menu keeps the groups of the old sidebar:
+The Money sub-menu:
 
 - **Overview:** the Dashboard (`/money`), Net worth, Investments and Review.
 - **Spending:** Transactions, Budgets and Subscriptions.
-- **Setup:** Accounts, Categories, Tags and Rules.
+- **Setup:** one tab; it opens a second row with Accounts, Categories, Tags and Rules.
 
-"Import statements" is at the top of the Money sub-menu, and on the Capture page.
+"Import statements" is at the top of the Money sub-menu, and on the Add page.
 
-"Add transaction" is on the Transactions page and on the Capture page (the same as "Expense" on Android). Both
+"Add transaction" is on the Transactions page and on the Add page (the same as "Expense" on Android). Both
 buttons open the same form over the current page: `TransactionAddLauncher` opens it, the shell shows it, and
 `TransactionAddPanel` saves it. The panel is the only code that adds a transaction. After a save, the pages that show
 transactions load again (`DataChangesService`), and a notification has a "View" link that opens the new transaction in
@@ -166,7 +167,9 @@ account's latest balance (entered by hand, or from a Wealthsimple statement).
 **Investments.** The GICs: what they are worth today and at maturity, the ladder (one bar per GIC from its start to its
 maturity), and what comes back in each year. "Plan a ladder" splits an amount across terms and shows the return of each
 rung; it saves nothing. The server calculates every value (see "Interest rules" in the backend's `docs/finance.md`). The
-GICs are not in Net worth yet.
+GICs are not in Net worth yet. The reports (what comes
+back each year, the coming payments, the interest for the tax return, the return after inflation) stay closed until you
+open one.
 
 **Review.** A month or a year against the one before:
 
@@ -201,13 +204,13 @@ manuals. It uses `/api/documents`, the Documents module of HestiaBackend.
 - **Add.** One document can have several files (for example the pages of a lease): PDF, JPEG, PNG, HEIC or WebP, up to
   25 MB each and 100 MB together. The browser checks the type and the size before the upload; the server checks them
   again, and its reason shows when it refuses. The title starts as the name of the first file. After the upload, the
-  document opens. "Add document" is also on the Capture page.
+  document opens. "Add document" is also on the Add page.
 - **Detail.** Images show on the page. PDFs and images open in a new tab (`?inline=true`), and every file can be
   downloaded. HEIC files are a download only, because most browsers do not show them. The page cannot show a PDF in a
   frame: the security headers forbid frames. The server reads the text of the files in the background (OCR). While it
   does, the page loads the document again every 3 seconds, for at most 2 minutes. When the OCR failed, the page shows
   why, with "Run OCR again".
-- **Links.** "Link to a transaction" lists the recent transactions, or the ones whose description matches a search.
+- **Links.** One card has the links to Money, tasks, items and people, with one "Add link" menu. "Transaction" lists the recent transactions, or the ones whose description matches a search.
   Each link shows the transaction (description, day, account, amount) and opens it in Money (`transactionLink(id)`).
   A deleted transaction shows as "Deleted".
 - **On a transaction.** The edit dialog of a transaction (Money › Transactions) has a "Documents" section: the
@@ -233,7 +236,7 @@ Hestia.Api (`/api/tasks`, the Tasks module of HestiaBackend).
 | Page     | Path          | What it shows                                                                 |
 | -------- | ------------- | ----------------------------------------------------------------------------- |
 | List     | `/tasks`      | A quick add field, the open tasks in sections, and the last done tasks        |
-| New task | `/tasks/new`  | All the details of a new task (Capture opens it; a document opens it too)     |
+| New task | `/tasks/new`  | All the details of a new task (Add opens it; a document opens it too)         |
 | Task     | `/tasks/<id>` | Done and undo, the details and the repeat (edit them), links, history, delete |
 
 - **List.** The quick add takes a title; Enter adds it. It is due today, or on the day that the small menu next to
@@ -271,12 +274,12 @@ hand from the HestiaBackend contracts (`TaskDtos.cs`). The pages are in `feature
 The Home module keeps the inventory of the home: the rooms, the things in them, what they cost, their serial numbers
 and their warranties. It needs Hestia.Api (`/api/home`, the Home module of HestiaBackend).
 
-| Page     | Path               | What it shows                                                              |
-| -------- | ------------------ | -------------------------------------------------------------------------- |
-| Home     | `/home`            | Maintenance, the inventory total, the rooms, a search, and the export      |
-| Room     | `/home/rooms/<id>` | The items of a room by name; rename, move up or down, delete when empty    |
-| New item | `/home/items/new`  | All the details of a new item (Capture, a room, and a transaction open it) |
-| Item     | `/home/items/<id>` | Details (edit), warranty state, documents, purchase, maintenance, delete   |
+| Page     | Path               | What it shows                                                            |
+| -------- | ------------------ | ------------------------------------------------------------------------ |
+| Home     | `/home`            | Maintenance, the inventory total, the rooms, a search, and the export    |
+| Room     | `/home/rooms/<id>` | The items of a room by name; rename, move up or down, delete when empty  |
+| New item | `/home/items/new`  | All the details of a new item (Add, a room, and a transaction open it)   |
+| Item     | `/home/items/<id>` | Details (edit), warranty state, documents, purchase, maintenance, delete |
 
 - **Home page.** "Maintenance" lists the open repeated tasks that link to an item (`Home.Item`), soonest first, with
   the days left; a checkbox marks one done, as on the Tasks page. "Inventory" shows the item count and the total
@@ -355,10 +358,10 @@ The models are in `core/models/outputs/timeline-output-dto.ts`. The page is in `
 The Inbox (T18) keeps quick notes to sort later. It needs Hestia.Api (`/api/inbox`).
 
 - **Quick note.** A note goes to the Inbox, or at once to a task (the first line is the title, the rest the notes) or
-  to today's journal entry (as a new paragraph). Capture's "Quick note" opens this page. Photos and scans go to
+  to today's journal entry (as a new paragraph). The "Quick note" of Add opens this page. Photos and scans go to
   Documents, as before.
-- **To sort.** Each note has "To task", "To journal" (the app adds the task or the journal text, then marks the note
-  sorted), "Done", "Edit", and "Delete" (asks first).
+- **To sort.** Each note has "To task" and "Done", and a "More" menu with "To journal", "Edit" and "Delete" (asks
+  first). "To task" and "To journal" add the task or the journal text, then mark the note sorted.
 - **Sorted** (`/inbox?view=sorted`): the sorted notes, last sorted first, with where they went and "Undo".
 - **Today.** The Inbox tile (`inbox.open`) counts the notes to sort and links here.
 - A read-only user can only read.
@@ -462,9 +465,9 @@ It opens the app on `http://localhost:4200`. `npm run start:hestia` is the same 
 
 The app calls a relative `/api`. During development, `ng serve` forwards it to the backend with a proxy file:
 
-| Command                 | Proxy file                                           | Target                  |
-| ----------------------- | ---------------------------------------------------- | ----------------------- |
-| `npm start`             | [`proxy.conf.hestia.json`](proxy.conf.hestia.json)   | `http://localhost:5097` |
+| Command     | Proxy file                                         | Target                  |
+| ----------- | -------------------------------------------------- | ----------------------- |
+| `npm start` | [`proxy.conf.hestia.json`](proxy.conf.hestia.json) | `http://localhost:5097` |
 
 Hestia.Api signs you in and has all modules, Money included (the finance backend is now a module of the host).
 If your backend runs on a different address, change the target in the proxy file.
@@ -478,8 +481,8 @@ the API sharing an origin, which the dev proxy and the nginx proxy both provide.
 Development, sign in as `dev` / `development-only`.
 
 The answer of `me` (and of the sign-in) has a `scope`: `full` or `read-only` (T60). `AuthService.canWrite()` is false
-for `read-only`, and the pages hide or disable their write actions: Capture, Documents, the Documents section of a
-transaction, Tasks, Home (the export still works), "Import statements" in Money, and "Add transaction", "Import statement" and "Apply rules" on
+for `read-only`, and the pages hide or disable their write actions: Add, Documents, the Documents section of a
+transaction, Tasks, Home (the export still works), "Import statements" in Money, and "Add transaction" and "Apply rules" on
 Transactions, the buttons of Subscriptions, and "Test push notification". A missing `scope` (an older Hestia.Api) counts as `full`. Tests sign in as a read-only user with
 `testing/test-auth.ts`.
 
@@ -493,16 +496,16 @@ for another calendar app. The app never sees the feed token: the user puts the s
 
 ## Scripts
 
-| Command                 | What it does                                    |
-| ----------------------- | ----------------------------------------------- |
-| `npm start`             | Dev server, `/api` to Hestia.Api (port 5097)    |
-| `npm run start:hestia`  | The same as `npm start`                         |
-| `npm run build`         | Production build into `dist/`                   |
-| `npm test`              | Unit tests (Vitest in Chromium, watch mode)     |
-| `npm run test:ci`       | Unit tests once, headless Chromium              |
-| `npm run lint`          | ESLint (angular-eslint) for TypeScript and HTML |
-| `npm run format`        | Format with Prettier                            |
-| `npm run format:check`  | Check formatting (used in CI)                   |
+| Command                | What it does                                    |
+| ---------------------- | ----------------------------------------------- |
+| `npm start`            | Dev server, `/api` to Hestia.Api (port 5097)    |
+| `npm run start:hestia` | The same as `npm start`                         |
+| `npm run build`        | Production build into `dist/`                   |
+| `npm test`             | Unit tests (Vitest in Chromium, watch mode)     |
+| `npm run test:ci`      | Unit tests once, headless Chromium              |
+| `npm run lint`         | ESLint (angular-eslint) for TypeScript and HTML |
+| `npm run format`       | Format with Prettier                            |
+| `npm run format:check` | Check formatting (used in CI)                   |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every PR.
 

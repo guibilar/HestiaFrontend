@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -35,6 +36,7 @@ import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confir
 import { EditConflictComponent } from '../../../shared/ui/edit-conflict/edit-conflict.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { MenuComponent } from '../../../shared/ui/menu/menu.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatDay } from '../../../shared/utils/format';
@@ -63,7 +65,7 @@ import {
   previewKind,
 } from '../documents';
 
-/** The links that the "Linked in Money" section shows: all but the Home items and the people (own sections). */
+/** The links that the "Money" part of the links shows: all but the Home items and the people (own sections). */
 function notHomeItem(link: DocumentLinkDto): boolean {
   return link.kind !== HOME_ITEM_LINK && link.kind !== PEOPLE_PERSON_LINK;
 }
@@ -95,6 +97,7 @@ export interface LinkView {
     LinkedItemsComponent,
     LinkedPeopleComponent,
     IconComponent,
+    MenuComponent,
     SkeletonComponent,
     TransactionPickerComponent,
   ],
@@ -161,8 +164,17 @@ export class DocumentDetailComponent {
         ? of([] as LinkView[])
         : forkJoin(params.links.map((link) => this.viewOf(link))),
   });
-  /** The number of links in the "Linked in Money" section. */
+  /** The number of links in the "Money" part. */
   readonly linkCount = computed(() => this.links()?.length ?? 0);
+  private readonly tasks = viewChild<DocumentTasksComponent>('tasks');
+  private readonly items = viewChild<LinkedItemsComponent>('items');
+  private readonly people = viewChild<LinkedPeopleComponent>('people');
+  /** No link of any kind, once every part has loaded. */
+  readonly nothingLinked = computed(
+    () =>
+      this.linkCount() === 0 &&
+      [this.tasks(), this.items(), this.people()].every((part) => part?.list()?.length === 0),
+  );
   readonly linkedTransactionIds = computed(() =>
     (this.document()?.links ?? [])
       .filter((link) => link.kind === MONEY_TRANSACTION_LINK)

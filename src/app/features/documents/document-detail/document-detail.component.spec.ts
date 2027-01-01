@@ -1,4 +1,11 @@
-import { Component, input, output, provideZonelessChangeDetection } from '@angular/core';
+import {
+  booleanAttribute,
+  signal,
+  Component,
+  input,
+  output,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -41,6 +48,9 @@ class DocumentSuggestionsStub {
 
 @Component({ selector: 'app-document-tasks', template: '{{ document().id }}' })
 class DocumentTasksStub {
+  readonly embedded = input(false, { transform: booleanAttribute });
+  readonly list = signal<unknown[]>([]);
+  readonly newTask = signal({ documentId: 'd' });
   readonly document = input.required<DocumentSummaryDto>();
 }
 
@@ -50,6 +60,9 @@ class DocumentTasksStub {
   template: '<span data-testid="linked-items-stub">{{ kind() }} {{ ownerId() }}</span>',
 })
 class LinkedItemsStub {
+  readonly embedded = input(false, { transform: booleanAttribute });
+  readonly list = signal<unknown[]>([]);
+  readonly picking = signal(false);
   readonly kind = input.required<string>();
   readonly ownerId = input.required<string>();
   readonly ownerLinks = input<unknown[]>([]);
@@ -62,6 +75,9 @@ class LinkedItemsStub {
   template: '<span data-testid="linked-people-stub">{{ kind() }} {{ ownerId() }}</span>',
 })
 class LinkedPeopleStub {
+  readonly embedded = input(false, { transform: booleanAttribute });
+  readonly list = signal<unknown[]>([]);
+  readonly picking = signal(false);
   readonly kind = input.required<string>();
   readonly ownerId = input.required<string>();
   readonly ownerLinks = input<unknown[]>([]);
@@ -389,7 +405,7 @@ describe('DocumentDetailComponent', () => {
     expect(root().querySelector('[data-testid="links"] a')!.getAttribute('href')).toBe(
       '/money/investments?gic=g1',
     );
-    expect(root().querySelector('#links-heading')!.textContent).toBe('Linked in Money');
+    expect(root().querySelector('#links-heading')!.textContent).toBe('Links');
   });
 
   it('shows a Home item link in the Home items section, not with the transactions', async () => {
@@ -401,7 +417,7 @@ describe('DocumentDetailComponent', () => {
 
     expect(lookups()).toEqual([]);
     expect(root().querySelector('[data-testid="links"]')).toBeNull();
-    expect(root().textContent).toContain('Link a receipt to its purchase');
+    expect(root().querySelector('[data-testid="no-links"]')).not.toBeNull();
     expect(root().querySelector('[data-testid="linked-items-stub"]')!.textContent).toBe(
       `Documents.Document ${DOC_ID}`,
     );
@@ -427,7 +443,7 @@ describe('DocumentDetailComponent', () => {
 
   it('links to a transaction picked from the recent ones', async () => {
     await open();
-    button('Link to a transaction')!.click();
+    button('Transaction')!.click();
     await render();
 
     TestBed.tick();
@@ -464,7 +480,7 @@ describe('DocumentDetailComponent', () => {
 
   it('searches the transactions to link by description', async () => {
     await open();
-    button('Link to a transaction')!.click();
+    button('Transaction')!.click();
     await render();
     TestBed.tick();
     http.expectOne((r) => r.url === '/api/Transaction/Filter').flush(testPage([]));
@@ -498,7 +514,7 @@ describe('DocumentDetailComponent', () => {
     http.expectOne({ method: 'DELETE', url: `${docUrl}/links/link-1` }).flush(null);
     await answer(testDocument());
     expect(messages()).toEqual(['Unlinked']);
-    expect(root().textContent).toContain('Link a receipt to its purchase');
+    expect(root().querySelector('[data-testid="no-links"]')).not.toBeNull();
   });
 
   it('deletes after a confirmation, then goes back to the list', async () => {
@@ -566,7 +582,7 @@ describe('DocumentDetailComponent', () => {
 
     expect(root().querySelector('h1')!.textContent).toContain('Dishwasher warranty');
     expect(root().querySelector('[data-testid="links"] a')).not.toBeNull();
-    for (const label of ['Delete', 'Edit', 'Run OCR again', 'Link to a transaction']) {
+    for (const label of ['Delete', 'Edit', 'Run OCR again', 'Add link', 'Transaction']) {
       expect(button(label)).toBeUndefined();
     }
     expect(root().querySelector('button[title="Unlink"]')).toBeNull();

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -53,11 +54,26 @@ export interface OwnerLink {
     SkeletonComponent,
   ],
   template: `
-    <section class="card" aria-labelledby="linked-items-heading">
-      <div class="card-body">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <h2 id="linked-items-heading" class="h6 mb-0">Home items</h2>
-          @if (canWrite()) {
+    <section
+      [class.card]="!embedded()"
+      [hidden]="embedded() && !items.error() && !list()?.length"
+      aria-labelledby="linked-items-heading"
+    >
+      <div [class.card-body]="!embedded()">
+        <div
+          class="d-flex align-items-center justify-content-between gap-2"
+          [class.mb-3]="!embedded()"
+          [class.mb-2]="embedded()"
+        >
+          <h2
+            id="linked-items-heading"
+            class="mb-0"
+            [class.h6]="!embedded()"
+            [class.section-label]="embedded()"
+          >
+            Home items
+          </h2>
+          @if (canWrite() && !embedded()) {
             <button
               type="button"
               class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
@@ -128,6 +144,11 @@ export interface OwnerLink {
     }
   `,
   styles: `
+    .section-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--bs-secondary-color);
+    }
     .min-w-0 {
       min-width: 0;
     }
@@ -180,6 +201,9 @@ export class LinkedItemsComponent {
       .map((link) => link.id)
       .join(),
   );
+
+  /** Part of the "Links" card of a document: no card or button of its own, and hidden while it has nothing. */
+  readonly embedded = input(false, { transform: booleanAttribute });
 
   readonly items = rxResource({
     params: () => ({

@@ -9,13 +9,14 @@ import { DataChangesService } from '../../../core/data/data-changes.service';
 import { InboxItemDto } from '../../../core/models/outputs/inbox-output-dto';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { MenuComponent } from '../../../shared/ui/menu/menu.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { INBOX_LIMITS, NoteSender, NoteTarget, inboxError } from '../inbox';
 
 /**
  * The Inbox (design canvas, "Inbox and quick capture", T18): a quick note that goes to the Inbox, a task, or today's
- * journal; then the notes to sort, each with "To task", "To journal", "Done", edit, and delete. `?view=sorted` shows the
+ * journal; then the notes to sort, each with "To task", "Done", and a menu (to the journal, edit, delete). `?view=sorted` shows the
  * sorted notes, with "Undo". A read-only user reads only.
  */
 @Component({
@@ -25,6 +26,7 @@ import { INBOX_LIMITS, NoteSender, NoteTarget, inboxError } from '../inbox';
     RouterLink,
     ConfirmDialogComponent,
     ErrorStateComponent,
+    MenuComponent,
     SkeletonComponent,
   ],
   templateUrl: './inbox-page.component.html',

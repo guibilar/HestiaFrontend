@@ -1,6 +1,6 @@
 import { IconName } from '../../shared/ui/icon/icon.component';
 
-/** One area of the app, like Money or Documents. The Modules page, the menu and Today read this list. */
+/** One area of the app, like Money or Documents. The menus and Today read this list. */
 export interface AppModule {
   /** Stable key, also used in tests and test ids. */
   readonly id: string;
@@ -12,7 +12,7 @@ export interface AppModule {
   readonly route: string;
 }
 
-/** All modules, in the order the Modules page shows them. Add a new module here, with its routes. */
+/** All modules, in the order the menus show them. Add a new module here, with its routes. */
 export const MODULES: readonly AppModule[] = [
   {
     id: 'money',
@@ -78,7 +78,7 @@ export function registryModule(serverName: string): AppModule | undefined {
   return MODULES.find((module) => module.id === id);
 }
 
-/** One entry of the main menu (the sidebar on wide screens, the bottom bar on narrow ones). */
+/** One entry of a menu. */
 export interface MainMenuItem {
   readonly label: string;
   readonly icon: IconName;
@@ -87,11 +87,29 @@ export interface MainMenuItem {
   readonly primary?: boolean;
 }
 
-/** The main menu, the same on the web and Android (D11). */
+/** The main menu, the same on the web and Android (D11): the bottom bar on small screens. */
 export const MAIN_MENU: readonly MainMenuItem[] = [
   { label: 'Today', icon: 'sunrise', route: '/today' },
-  { label: 'Timeline', icon: 'history', route: '/timeline' },
-  { label: 'Capture', icon: 'plus', route: '/capture', primary: true },
+  { label: 'Calendar', icon: 'calendar', route: '/calendar' },
+  { label: 'Add', icon: 'plus', route: '/capture', primary: true },
   { label: 'Modules', icon: 'layout-grid', route: '/modules' },
   { label: 'Search', icon: 'search', route: '/search' },
 ];
+
+/** The main menu of the sidebar: it lists the modules itself, so it has no entry for the Modules page. */
+export const SIDEBAR_MENU: readonly MainMenuItem[] = MAIN_MENU.filter(
+  (item) => item.route !== '/modules',
+);
+
+/** The modules that the sidebar and the Modules page list: Calendar has its place in the main menu. */
+export const LISTED_MODULES: readonly AppModule[] = MODULES.filter(
+  (module) => module.id !== 'calendar',
+);
+
+/** What happened in every module. Not a module: it stands below them. */
+export const TIMELINE = {
+  label: 'Timeline',
+  description: 'What happened in every module, day by day',
+  icon: 'history',
+  route: '/timeline',
+} as const;

@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ShellComponent } from './shell.component';
+import { AccountActionsService } from '../../auth/account-actions.service';
 import { AuthService } from '../../auth/auth.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { DataChangesService } from '../../data/data-changes.service';
@@ -52,13 +53,7 @@ describe('ShellComponent', () => {
     const labels = (selector: string) =>
       Array.from(root.querySelectorAll(selector)).map((el) => el.textContent!.trim());
 
-    expect(labels('.sidebar .main-menu .label')).toEqual([
-      'Today',
-      'Timeline',
-      'Capture',
-      'Modules',
-      'Search',
-    ]);
+    expect(labels('.sidebar .main-menu .label')).toEqual(['Today', 'Calendar', 'Add', 'Search']);
     expect(labels('.sidebar .nav-group .nav-group-label')).toEqual(['Modules']);
     expect(labels('.sidebar .nav-group .nav-list .label')).toEqual([
       'Money',
@@ -67,8 +62,8 @@ describe('ShellComponent', () => {
       'Home',
       'People',
       'Inbox',
-      'Calendar',
       'Journal',
+      'Timeline',
     ]);
     expect(
       Array.from(root.querySelectorAll('.sidebar .nav-group .nav-item')).map((item) =>
@@ -81,8 +76,8 @@ describe('ShellComponent', () => {
       '/home',
       '/people',
       '/inbox',
-      '/calendar',
       '/journal',
+      '/timeline',
     ]);
     expect(root.querySelector('[data-testid="overdue-badge"]')).toBeNull();
   });
@@ -133,7 +128,7 @@ describe('ShellComponent', () => {
     ).toBeNull();
   });
 
-  it('has the main menu as a bottom bar for small screens, with Capture as its centre action', async () => {
+  it('has the main menu as a bottom bar for small screens, with Add as its centre action', async () => {
     const fixture = TestBed.createComponent(ShellComponent);
     await fixture.whenStable();
     const items = Array.from(
@@ -144,7 +139,7 @@ describe('ShellComponent', () => {
 
     expect(items.map((item) => item.getAttribute('href'))).toEqual([
       '/today',
-      '/timeline',
+      '/calendar',
       '/capture',
       '/modules',
       '/search',
@@ -305,31 +300,17 @@ describe('ShellComponent', () => {
     expect(localStorage.getItem('sidebar-collapsed')).toBe('true');
   });
 
-  it('closes the mobile menu after navigating', async () => {
+  it('closes the account menu after navigating, and on Escape', async () => {
     const fixture = TestBed.createComponent(ShellComponent);
-    fixture.componentInstance.mobileOpen.set(true);
+    const shell = fixture.componentInstance;
+    shell.accountMenuOpen.set(true);
 
     await TestBed.inject(Router).navigateByUrl('/budgets');
+    expect(shell.accountMenuOpen()).toBe(false);
 
-    expect(fixture.componentInstance.mobileOpen()).toBe(false);
-  });
-
-  it('closes the mobile menu on Escape, and gives the focus back to its button', async () => {
-    const fixture = TestBed.createComponent(ShellComponent);
-    document.body.append(fixture.nativeElement);
-    const element = fixture.nativeElement as HTMLElement;
-    const open = element.querySelector<HTMLButtonElement>('[aria-label="Open menu"]')!;
-    open.click();
-    await fixture.whenStable();
-    element.querySelector<HTMLButtonElement>('[aria-label="Close menu"]')!.focus();
-
+    shell.accountMenuOpen.set(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await fixture.whenStable();
-
-    expect(fixture.componentInstance.mobileOpen()).toBe(false);
-    expect(element.querySelector('#sidebar')!.classList.contains('open')).toBe(false);
-    expect(document.activeElement).toBe(open);
-    fixture.nativeElement.remove();
+    expect(shell.accountMenuOpen()).toBe(false);
   });
 
   it('shows who is signed in and signs out', async () => {
@@ -375,7 +356,7 @@ describe('ShellComponent', () => {
 
   it('opens the change-password panel', async () => {
     const fixture = TestBed.createComponent(ShellComponent);
-    fixture.componentInstance.changingPassword.set(true);
+    TestBed.inject(AccountActionsService).changingPassword.set(true);
     await fixture.whenStable();
 
     expect(
@@ -385,21 +366,21 @@ describe('ShellComponent', () => {
 
   it('signs out the other devices after confirming, and says how many', async () => {
     const fixture = TestBed.createComponent(ShellComponent);
-    const shell = fixture.componentInstance;
+    const account = TestBed.inject(AccountActionsService);
     const http = TestBed.inject(HttpTestingController);
     const toasts = TestBed.inject(ToastService);
 
-    shell.confirmingSignOutOthers.set(true);
+    account.confirmingSignOutOthers.set(true);
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sign out other devices?');
     http.expectNone('/api/Auth/sign-out-others');
 
-    shell.signOutOtherDevices();
+    account.signOutOtherDevices();
     http.expectOne({ method: 'POST', url: '/api/Auth/sign-out-others' }).flush({ count: 2 });
-    shell.signOutOtherDevices();
+    account.signOutOtherDevices();
     http.expectOne('/api/Auth/sign-out-others').flush({ count: 0 });
 
-    expect(shell.confirmingSignOutOthers()).toBe(false);
+    expect(account.confirmingSignOutOthers()).toBe(false);
     expect(toasts.toasts().map((t) => t.message)).toEqual([
       'Signed out 2 other sessions',
       'No other devices were signed in',
@@ -407,17 +388,16 @@ describe('ShellComponent', () => {
   });
 
   it('sends a test push notification, and says why it could not', async () => {
-    const fixture = TestBed.createComponent(ShellComponent);
-    const shell = fixture.componentInstance;
+    const account = TestBed.inject(AccountActionsService);
     const http = TestBed.inject(HttpTestingController);
     const toasts = TestBed.inject(ToastService);
 
-    shell.sendTestPush();
+    account.sendTestPush();
     http.expectOne({ method: 'POST', url: '/api/alerts/push/test' }).flush(null, {
       status: 204,
       statusText: 'No Content',
     });
-    shell.sendTestPush();
+    account.sendTestPush();
     http
       .expectOne('/api/alerts/push/test')
       .flush(

@@ -3,7 +3,11 @@
     <h1 #heading class="h3 mb-1" tabindex="-1">
       {{ showDeleted() ? 'Deleted transactions' : 'Transactions' }}
     </h1>
-    <p class="text-body-secondary mb-0">
+    <p
+      class="text-body-secondary mb-0"
+      [class.d-none]="!showDeleted()"
+      [class.d-sm-block]="!showDeleted()"
+    >
       @if (showDeleted()) {
         Left out of lists, reports and budgets, and not added back when a statement is re-imported
       } @else {
@@ -11,40 +15,38 @@
       }
     </p>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <button
-      type="button"
-      class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-      [class.active]="showDeleted()"
-      [attr.aria-pressed]="showDeleted()"
-      (click)="toggleDeleted()"
-    >
-      <app-icon name="trash" [size]="16" /> Deleted
-    </button>
-    @if (canWrite()) {
-      <button
-        type="button"
-        class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
-        [disabled]="actions.applyingRules()"
-        (click)="actions.confirmingRules.set(true)"
-      >
-        <app-icon name="refresh" [size]="16" />
-        {{ actions.applyingRules() ? 'Applying…' : 'Apply rules' }}
+  <div class="d-flex align-items-center gap-2">
+    @if (showDeleted()) {
+      <button type="button" class="btn btn-outline-secondary" (click)="toggleDeleted()">
+        Back to transactions
       </button>
-      <button
-        type="button"
-        class="btn btn-outline-primary d-inline-flex align-items-center gap-2"
-        (click)="adder.open()"
-      >
-        <app-icon name="plus" [size]="16" /> Add transaction
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary d-inline-flex align-items-center gap-2"
-        (click)="showImport.set(true)"
-      >
-        <app-icon name="upload" [size]="16" /> Import statement
-      </button>
+    } @else {
+      @if (canWrite()) {
+        <button
+          type="button"
+          class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2"
+          aria-label="Add transaction"
+          (click)="adder.open()"
+        >
+          <app-icon name="plus" [size]="16" />
+          <span>Add<span class="d-none d-sm-inline"> transaction</span></span>
+        </button>
+      }
+      <app-menu label="More" ariaLabel="More actions for transactions">
+        @if (canWrite()) {
+          <button
+            type="button"
+            class="dropdown-item"
+            [disabled]="actions.applyingRules()"
+            (click)="actions.confirmingRules.set(true)"
+          >
+            {{ actions.applyingRules() ? 'Applying the rules…' : 'Apply rules' }}
+          </button>
+        }
+        <button type="button" class="dropdown-item" (click)="toggleDeleted()">
+          Deleted transactions
+        </button>
+      </app-menu>
     }
   </div>
 </div>

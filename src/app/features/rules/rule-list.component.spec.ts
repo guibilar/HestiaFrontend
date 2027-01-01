@@ -116,6 +116,11 @@ describe('RuleListComponent', () => {
 
   it('moves a rule and shows the new order from the answer', async () => {
     await load();
+    // The move buttons show only while the order changes; edit and delete show the rest of the time.
+    expect(root().querySelector('[aria-label="Move PIZZA down"]')).toBeNull();
+    root().querySelector<HTMLButtonElement>('[data-testid="change-order"]')!.click();
+    await fixture.whenStable();
+    expect(root().querySelector('[aria-label="Edit PIZZA"]')).toBeNull();
     const moveDown = root().querySelector<HTMLButtonElement>('[aria-label="Move PIZZA down"]')!;
     expect(root().querySelector<HTMLButtonElement>('[aria-label="Move METRO up"]')!.disabled).toBe(
       true,
@@ -143,6 +148,7 @@ describe('RuleListComponent', () => {
       { id: 'r3', keyword: 'LYFT', category: TEST_CATEGORIES.transportation, position: 2 },
       { id: 'r4', keyword: 'FRESHCO', category: TEST_CATEGORIES.groceries, position: 3 },
     ]);
+    component.ordering.set(true);
     component.search.setValue('groceries');
     await fixture.whenStable();
     expect(keywords()).toEqual(['METRO', 'FRESHCO']);

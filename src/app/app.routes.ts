@@ -34,7 +34,7 @@ export const routes: Routes = [
       },
       {
         path: 'capture',
-        title: 'Capture · Hestia',
+        title: 'Add · Hestia',
         loadComponent: () =>
           import('./features/capture/capture.component').then((m) => m.CaptureComponent),
       },

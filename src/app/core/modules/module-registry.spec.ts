@@ -28,11 +28,11 @@ describe('module registry', () => {
     expect(registryModule('System')).toBeUndefined();
   });
 
-  it('has the main menu of D11, with Capture as the centre action', () => {
+  it('has the main menu of D11, with Add as the centre action', () => {
     expect(MAIN_MENU.map((item) => [item.label, item.route, item.primary ?? false])).toEqual([
       ['Today', '/today', false],
-      ['Timeline', '/timeline', false],
-      ['Capture', '/capture', true],
+      ['Calendar', '/calendar', false],
+      ['Add', '/capture', true],
       ['Modules', '/modules', false],
       ['Search', '/search', false],
     ]);

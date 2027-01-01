@@ -232,23 +232,44 @@
       <!-- Links -->
       <section class="card" aria-labelledby="links-heading">
         <div class="card-body">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 id="links-heading" class="h6 mb-0">Linked in Money</h2>
+          <div class="d-flex align-items-center justify-content-between">
+            <h2 id="links-heading" class="h6 mb-0">Links</h2>
             @if (canWrite()) {
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
-                [disabled]="busy()"
-                (click)="picking.set(true)"
-              >
-                <app-icon name="link" [size]="14" /> Link to a transaction
-              </button>
+              <app-menu label="Add link" icon="link" [disabled]="busy()">
+                <button type="button" class="dropdown-item" (click)="picking.set(true)">
+                  Transaction
+                </button>
+                <a
+                  class="dropdown-item"
+                  routerLink="/tasks/new"
+                  [queryParams]="tasks.newTask()"
+                  data-testid="add-task"
+                  >New task</a
+                >
+                <button type="button" class="dropdown-item" (click)="items.picking.set(true)">
+                  Home item
+                </button>
+                <button type="button" class="dropdown-item" (click)="people.picking.set(true)">
+                  Person
+                </button>
+              </app-menu>
             }
           </div>
-          @if (linkCount() === 0) {
-            <p class="text-body-secondary small mb-0">
-              Link a receipt to its purchase, so each finds the other.
+          @if (nothingLinked()) {
+            <p class="text-body-secondary small mt-3 mb-0" data-testid="no-links">
+              @if (doc.expiresOn) {
+                Add a task to renew it before it expires, or link its purchase, its item or its
+                person.
+              } @else {
+                Link its purchase, its item or its person, so each finds the other.
+              }
             </p>
+          }
+          @if (linkCount() > 0) {
+            <h3 class="section-label mt-3 mb-2">Money</h3>
+          }
+          @if (linkCount() === 0) {
+            <!-- No link to Money: no section. -->
           } @else if (linkViews.error()) {
             <app-error-state message="Could not load the links." (retry)="linkViews.reload()" />
           } @else if (!linkViews.hasValue()) {
@@ -312,25 +333,27 @@
               }
             </ul>
           }
+          <app-document-tasks #tasks embedded class="link-section" [document]="doc" />
+          <app-linked-items
+            #items
+            embedded
+            class="link-section"
+            kind="Documents.Document"
+            [ownerId]="doc.id"
+            [ownerLinks]="doc.links"
+            (changed)="reload()"
+          />
+          <app-linked-people
+            #people
+            embedded
+            class="link-section"
+            kind="Documents.Document"
+            [ownerId]="doc.id"
+            [ownerLinks]="doc.links"
+            (changed)="reload()"
+          />
         </div>
       </section>
-
-      <!-- Tasks -->
-      <app-document-tasks [document]="doc" />
-
-      <!-- Home items -->
-      <app-linked-items
-        kind="Documents.Document"
-        [ownerId]="doc.id"
-        [ownerLinks]="doc.links"
-        (changed)="reload()"
-      />
-      <app-linked-people
-        kind="Documents.Document"
-        [ownerId]="doc.id"
-        [ownerLinks]="doc.links"
-        (changed)="reload()"
-      />
     </div>
   </div>
 

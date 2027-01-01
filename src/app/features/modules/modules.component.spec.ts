@@ -1,13 +1,23 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { TaskCountsService } from '../../core/data/task-counts.service';
+import { AccountActionsService } from '../../core/auth/account-actions.service';
 import { ModulesComponent } from './modules.component';
 
 describe('ModulesComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ModulesComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: TaskCountsService, useValue: { overdue: signal(2) } },
+      ],
     });
   });
 
@@ -29,5 +39,27 @@ describe('ModulesComponent', () => {
 
     const journal = root.querySelector<HTMLAnchorElement>('a[data-module="journal"]')!;
     expect(journal.getAttribute('href')).toBe('/journal');
+    // Calendar is in the main menu; the Timeline is below the modules.
+    expect(root.querySelector('a[data-module="calendar"]')).toBeNull();
+    expect(root.querySelector('[data-testid="timeline"]')!.getAttribute('href')).toBe('/timeline');
+    expect(tasks.querySelector('[data-testid="overdue-badge"]')!.textContent).toBe('2 overdue');
+  });
+
+  it('has the account actions, for small screens without a sidebar', async () => {
+    const fixture = TestBed.createComponent(ModulesComponent);
+    await fixture.whenStable();
+    const buttons = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '[data-testid="account"] button',
+      ),
+    );
+
+    expect(buttons.slice(1).map((button) => button.textContent!.trim())).toEqual(
+      TestBed.inject(AccountActionsService)
+        .actions()
+        .map((action) => action.label),
+    );
+    buttons.find((button) => button.textContent!.includes('Change password'))!.click();
+    expect(TestBed.inject(AccountActionsService).changingPassword()).toBe(true);
   });
 });

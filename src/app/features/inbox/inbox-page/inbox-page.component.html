@@ -132,23 +132,30 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-primary"
-                    [disabled]="!!busy()"
-                    (click)="sortTo(note, 'Journal')"
-                  >
-                    To journal
-                  </button>
-                  <button
-                    type="button"
                     class="btn btn-sm btn-outline-secondary"
                     [disabled]="!!busy()"
                     (click)="done(note)"
                   >
                     Done
                   </button>
-                  <button type="button" class="btn btn-sm btn-link" (click)="edit(note)">
-                    Edit
-                  </button>
+                  <app-menu
+                    label="More"
+                    ariaLabel="More actions for this note"
+                    quiet
+                    [disabled]="!!busy()"
+                  >
+                    <button type="button" class="dropdown-item" (click)="sortTo(note, 'Journal')">
+                      To journal
+                    </button>
+                    <button type="button" class="dropdown-item" (click)="edit(note)">Edit</button>
+                    <button
+                      type="button"
+                      class="dropdown-item text-danger"
+                      (click)="deleting.set(note)"
+                    >
+                      Delete
+                    </button>
+                  </app-menu>
                 } @else {
                   <button
                     type="button"
@@ -158,15 +165,15 @@
                   >
                     Undo
                   </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-link text-danger"
+                    [disabled]="!!busy()"
+                    (click)="deleting.set(note)"
+                  >
+                    Delete
+                  </button>
                 }
-                <button
-                  type="button"
-                  class="btn btn-sm btn-link text-danger"
-                  [disabled]="!!busy()"
-                  (click)="deleting.set(note)"
-                >
-                  Delete
-                </button>
               </div>
             }
           }

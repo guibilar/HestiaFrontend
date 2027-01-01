@@ -22,6 +22,7 @@ import { catchError, of } from 'rxjs';
 import { HomeRepository } from '../../../core/api/home-repository';
 import { ItemDetailsInputDto } from '../../../core/models/inputs/home-input-dto';
 import { ItemSummaryDto, RoomDto } from '../../../core/models/outputs/home-output-dto';
+import { moreDetails } from '../../../shared/utils/more-details';
 import { parseTags } from '../../tasks/tasks';
 import { HOME_LIMITS } from '../home';
 
@@ -199,48 +200,13 @@ let nextId = 0;
         </datalist>
       </div>
       <div class="col-12 col-sm-6">
-        <label class="form-label" [for]="id + '-brand'">Brand</label>
+        <label class="form-label" [for]="id + '-warranty'">Warranty until</label>
         <input
-          type="text"
+          type="date"
           class="form-control"
-          formControlName="brand"
-          [id]="id + '-brand'"
-          [maxlength]="limits.brand"
+          formControlName="warrantyUntil"
+          [id]="id + '-warranty'"
         />
-      </div>
-      <div class="col-12 col-sm-6">
-        <label class="form-label" [for]="id + '-model'">Model</label>
-        <input
-          type="text"
-          class="form-control"
-          formControlName="model"
-          [id]="id + '-model'"
-          [maxlength]="limits.model"
-        />
-      </div>
-      <div class="col-12 col-sm-6">
-        <label class="form-label" [for]="id + '-serial'">Serial number</label>
-        <input
-          type="text"
-          class="form-control"
-          autocomplete="off"
-          formControlName="serialNumber"
-          [id]="id + '-serial'"
-          [maxlength]="limits.serialNumber"
-        />
-      </div>
-      <div class="col-6 col-sm-3">
-        <label class="form-label" [for]="id + '-quantity'">Quantity</label>
-        <input
-          type="number"
-          class="form-control"
-          min="1"
-          step="1"
-          formControlName="quantity"
-          [id]="id + '-quantity'"
-          [class.is-invalid]="form().controls.quantity.invalid"
-        />
-        <div class="invalid-feedback">A whole number, 1 or more.</div>
       </div>
       <div class="col-6 col-sm-3">
         <label class="form-label" [for]="id + '-purchased'">Bought on</label>
@@ -264,58 +230,105 @@ let nextId = 0;
         />
         <div class="invalid-feedback">An amount, 0 or more, with cents at most.</div>
       </div>
-      <div class="col-6 col-sm-3">
-        <label class="form-label" [for]="id + '-value'">Value now (each)</label>
-        <input
-          type="number"
-          class="form-control"
-          min="0"
-          step="0.01"
-          formControlName="currentValue"
-          [id]="id + '-value'"
-          [attr.aria-describedby]="id + '-value-help'"
-          [class.is-invalid]="form().controls.currentValue.invalid"
-        />
-        <div class="form-text" [id]="id + '-value-help'">Empty: the price counts.</div>
-        <div class="invalid-feedback">An amount, 0 or more, with cents at most.</div>
-      </div>
-      <div class="col-12 col-sm-6">
-        <label class="form-label" [for]="id + '-warranty'">Warranty until</label>
-        <input
-          type="date"
-          class="form-control"
-          formControlName="warrantyUntil"
-          [id]="id + '-warranty'"
-        />
-      </div>
-      <div class="col-12 col-sm-6">
-        <label class="form-label" [for]="id + '-tags'">Tags</label>
-        <input
-          type="text"
-          class="form-control"
-          autocomplete="off"
-          placeholder="insured, gift"
-          formControlName="tags"
-          [id]="id + '-tags'"
-          [attr.aria-describedby]="id + '-tags-help'"
-          [class.is-invalid]="form().controls.tags.invalid"
-        />
-        <div class="form-text" [id]="id + '-tags-help'">Separate them with commas.</div>
-        <div class="invalid-feedback">
-          At most {{ limits.tags }} tags, each up to {{ limits.tag }} characters.
+      <details class="col-12 more" [open]="more()" (toggle)="more.set($any($event.target).open)">
+        <summary>More details</summary>
+        <div class="row g-3 mt-0">
+          <div class="col-12 col-sm-6">
+            <label class="form-label" [for]="id + '-brand'">Brand</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="brand"
+              [id]="id + '-brand'"
+              [maxlength]="limits.brand"
+            />
+          </div>
+          <div class="col-12 col-sm-6">
+            <label class="form-label" [for]="id + '-model'">Model</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="model"
+              [id]="id + '-model'"
+              [maxlength]="limits.model"
+            />
+          </div>
+          <div class="col-12 col-sm-6">
+            <label class="form-label" [for]="id + '-serial'">Serial number</label>
+            <input
+              type="text"
+              class="form-control"
+              autocomplete="off"
+              formControlName="serialNumber"
+              [id]="id + '-serial'"
+              [maxlength]="limits.serialNumber"
+            />
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label" [for]="id + '-quantity'">Quantity</label>
+            <input
+              type="number"
+              class="form-control"
+              min="1"
+              step="1"
+              formControlName="quantity"
+              [id]="id + '-quantity'"
+              [class.is-invalid]="form().controls.quantity.invalid"
+            />
+            <div class="invalid-feedback">A whole number, 1 or more.</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label" [for]="id + '-value'">Value now (each)</label>
+            <input
+              type="number"
+              class="form-control"
+              min="0"
+              step="0.01"
+              formControlName="currentValue"
+              [id]="id + '-value'"
+              [attr.aria-describedby]="id + '-value-help'"
+              [class.is-invalid]="form().controls.currentValue.invalid"
+            />
+            <div class="form-text" [id]="id + '-value-help'">Empty: the price counts.</div>
+            <div class="invalid-feedback">An amount, 0 or more, with cents at most.</div>
+          </div>
+          <div class="col-12 col-sm-6">
+            <label class="form-label" [for]="id + '-tags'">Tags</label>
+            <input
+              type="text"
+              class="form-control"
+              autocomplete="off"
+              placeholder="insured, gift"
+              formControlName="tags"
+              [id]="id + '-tags'"
+              [attr.aria-describedby]="id + '-tags-help'"
+              [class.is-invalid]="form().controls.tags.invalid"
+            />
+            <div class="form-text" [id]="id + '-tags-help'">Separate them with commas.</div>
+            <div class="invalid-feedback">
+              At most {{ limits.tags }} tags, each up to {{ limits.tag }} characters.
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" [for]="id + '-notes'">Notes</label>
+            <textarea
+              class="form-control"
+              rows="3"
+              formControlName="notes"
+              [id]="id + '-notes'"
+              [maxlength]="limits.notes"
+            ></textarea>
+          </div>
         </div>
-      </div>
-      <div class="col-12">
-        <label class="form-label" [for]="id + '-notes'">Notes</label>
-        <textarea
-          class="form-control"
-          rows="3"
-          formControlName="notes"
-          [id]="id + '-notes'"
-          [maxlength]="limits.notes"
-        ></textarea>
-      </div>
+      </details>
     </div>
+  `,
+  styles: `
+    .more > summary {
+      width: fit-content;
+      color: var(--bs-primary-text-emphasis);
+      cursor: pointer;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -325,6 +338,12 @@ export class ItemFieldsComponent {
   readonly rooms = input<readonly RoomDto[]>([]);
   readonly limits = HOME_LIMITS;
   readonly id = `item-fields-${nextId++}`;
+  /** "More details" is open: at once when those fields have a value, or one that is not valid. */
+  readonly more = moreDetails(
+    this.form,
+    ['brand', 'model', 'serialNumber', 'quantity', 'currentValue', 'tags', 'notes'],
+    { quantity: 1 },
+  );
   private readonly home = inject(HomeRepository);
   /** The category field had the focus once: then the suggestions load (T89). */
   private readonly wantCategories = signal(false);

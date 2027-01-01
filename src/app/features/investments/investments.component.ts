@@ -55,6 +55,9 @@ import { GicReturnsComponent } from './gic-returns.component';
 import { GicTaxComponent } from './gic-tax.component';
 import { LadderPlannerComponent } from './ladder-planner.component';
 
+/** A report on the GICs, closed until you open it. */
+export type GicReport = 'years' | 'payments' | 'tax' | 'returns';
+
 /** From how many days before its maturity a GIC can be renewed. */
 export const RENEW_DAYS = 90;
 
@@ -225,62 +228,6 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
               </div>
             </div>
           </div>
-
-          @if (report.years.length > 1) {
-            <div class="card mb-3">
-              <div class="card-body">
-                <h2 class="h6 mb-3">What comes back each year</h2>
-                <div style="position: relative; width: 100%; height: 13rem">
-                  <canvas
-                    baseChart
-                    [data]="yearsChart().data"
-                    [options]="yearsChart().options"
-                    type="bar"
-                  >
-                  </canvas>
-                </div>
-                @if (gapYears().length > 0) {
-                  <p class="small text-body-secondary mt-2 mb-0">
-                    Nothing matures in {{ gapYears().join(', ') }}.
-                  </p>
-                }
-                <!-- The chart's numbers, for screen readers (on a wrapper: see the net worth page). -->
-                <div class="visually-hidden">
-                  <table>
-                    <caption>
-                      What matures in each year
-                    </caption>
-                    <tr>
-                      <th scope="col">Year</th>
-                      <th scope="col">GICs</th>
-                      <th scope="col">Principal</th>
-                      <th scope="col">At maturity</th>
-                    </tr>
-                    @for (year of report.years; track year.year) {
-                      <tr>
-                        <th scope="row">{{ year.year }}</th>
-                        <td>{{ year.count }}</td>
-                        <td>{{ year.principal | money }}</td>
-                        <td>{{ year.maturityValue | money }}</td>
-                      </tr>
-                    }
-                  </table>
-                </div>
-              </div>
-            </div>
-          }
-        }
-
-        @if (taxYears(); as years) {
-          <app-gic-tax [firstYear]="years.first" [lastYear]="years.last" [version]="version()" />
-        }
-
-        <app-gic-returns [version]="version()" [canWrite]="canWrite()" />
-
-        @if (events(); as events) {
-          @if (events.length > 0) {
-            <app-gic-payments [events]="events" />
-          }
         }
 
         <div class="card">
@@ -442,6 +389,87 @@ Chart.register(CategoryScale, LinearScale, BarElement, BarController, Tooltip);
             }
           </ul>
         </div>
+
+        @if (reports().length > 0) {
+          <section class="mt-4" aria-labelledby="reports-heading">
+            <h2 id="reports-heading" class="h6 mb-2">Reports</h2>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              @for (choice of reports(); track choice.id) {
+                <button
+                  type="button"
+                  class="btn btn-sm rounded-pill"
+                  [class.btn-primary]="openReport() === choice.id"
+                  [class.btn-outline-secondary]="openReport() !== choice.id"
+                  [attr.aria-expanded]="openReport() === choice.id"
+                  [attr.data-report]="choice.id"
+                  (click)="openReport.set(openReport() === choice.id ? null : choice.id)"
+                >
+                  {{ choice.label }}
+                </button>
+              }
+            </div>
+            @switch (openReport()) {
+              @case ('years') {
+                <div class="card mb-3">
+                  <div class="card-body">
+                    <h2 class="h6 mb-3">What comes back each year</h2>
+                    <div style="position: relative; width: 100%; height: 13rem">
+                      <canvas
+                        baseChart
+                        [data]="yearsChart().data"
+                        [options]="yearsChart().options"
+                        type="bar"
+                      >
+                      </canvas>
+                    </div>
+                    @if (gapYears().length > 0) {
+                      <p class="small text-body-secondary mt-2 mb-0">
+                        Nothing matures in {{ gapYears().join(', ') }}.
+                      </p>
+                    }
+                    <!-- The chart's numbers, for screen readers (on a wrapper: see the net worth page). -->
+                    <div class="visually-hidden">
+                      <table>
+                        <caption>
+                          What matures in each year
+                        </caption>
+                        <tr>
+                          <th scope="col">Year</th>
+                          <th scope="col">GICs</th>
+                          <th scope="col">Principal</th>
+                          <th scope="col">At maturity</th>
+                        </tr>
+                        @for (year of report.years; track year.year) {
+                          <tr>
+                            <th scope="row">{{ year.year }}</th>
+                            <td>{{ year.count }}</td>
+                            <td>{{ year.principal | money }}</td>
+                            <td>{{ year.maturityValue | money }}</td>
+                          </tr>
+                        }
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              }
+              @case ('payments') {
+                <app-gic-payments [events]="events() ?? []" />
+              }
+              @case ('tax') {
+                @if (taxYears(); as years) {
+                  <app-gic-tax
+                    [firstYear]="years.first"
+                    [lastYear]="years.last"
+                    [version]="version()"
+                  />
+                }
+              }
+              @case ('returns') {
+                <app-gic-returns [version]="version()" [canWrite]="canWrite()" />
+              }
+            }
+          </section>
+        }
         <p class="small text-body-secondary mt-2 mb-0">
           The values follow the rate and the dates of each GIC. An issuer can count days in another
           way, so a value can differ from its statement by some cents. A GIC counts in
@@ -589,6 +617,21 @@ export class InvestmentsComponent {
     stream: () => this.gicRepository.getInsurance(),
   });
   readonly insurance = keptValueOf(this.insuranceResource);
+  /** The report that is open below the GICs: none at first, and one at a time. */
+  readonly openReport = signal<GicReport | null>(null);
+  /** The reports that have something to show. */
+  readonly reports = computed(() => {
+    const choices: { id: GicReport; label: string }[] = [];
+    if ((this.ready()?.years.length ?? 0) > 1) {
+      choices.push({ id: 'years', label: 'What comes back each year' });
+    }
+    if ((this.events()?.length ?? 0) > 0) {
+      choices.push({ id: 'payments', label: 'Coming payments' });
+    }
+    if (this.taxYears()) choices.push({ id: 'tax', label: 'Interest for your tax return' });
+    choices.push({ id: 'returns', label: 'Return after inflation' });
+    return choices;
+  });
   /** The years from the first start to the last maturity: the years that can have interest. */
   readonly taxYears = computed(() => {
     const gics = this.loaded();
