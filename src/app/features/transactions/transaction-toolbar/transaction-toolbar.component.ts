@@ -55,6 +55,35 @@ export const SEARCH_DEBOUNCE_MS = 300;
   selector: 'app-transaction-toolbar',
   imports: [ReactiveFormsModule, IconComponent],
   templateUrl: './transaction-toolbar.component.html',
+  styles: `
+    .search {
+      flex: 1 1 9rem;
+      min-width: 9rem;
+    }
+
+    .filters {
+      display: contents;
+    }
+
+    @media (max-width: 767.98px) {
+      .filters {
+        display: none;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .filters.open {
+        display: flex;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .search {
+        min-width: 14rem;
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransactionToolbarComponent {
@@ -72,6 +101,9 @@ export class TransactionToolbarComponent {
   readonly flows = Object.values(Flow);
   readonly flowLabels = FLOW_LABELS;
   readonly datePresets = DATE_PRESETS;
+
+  /** Phones: the filters are open below the search. Wide screens always show them. */
+  readonly filtersOpen = signal(false);
 
   /** Shows the From and To fields: chosen as "Custom range", or dates that aren't a preset. */
   readonly customRange = signal(false);

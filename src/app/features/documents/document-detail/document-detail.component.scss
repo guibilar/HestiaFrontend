@@ -96,3 +96,19 @@
   border-radius: var(--bs-border-radius);
   background: var(--bs-tertiary-bg);
 }
+
+// The parts of the "Links" card.
+.section-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.link-section {
+  display: block;
+  margin-top: 1rem;
+}
+
+.link-section:has(> section[hidden]) {
+  display: none;
+}

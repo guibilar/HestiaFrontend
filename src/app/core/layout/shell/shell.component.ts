@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  HostListener,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
 import {
   NavigationEnd,
   NavigationSkipped,
@@ -37,18 +30,17 @@ import { DataChangesService } from '../../data/data-changes.service';
 import { StatementImportLauncher } from '../../data/statement-import-launcher.service';
 import { TransactionAddLauncher } from '../../data/transaction-add-launcher.service';
 import { DocumentRepository } from '../../api/document-repository';
-import { AlertRepository } from '../../api/alert-repository';
-import { validationDetail } from '../../../shared/utils/problem-detail';
-import { MAIN_MENU, MODULES } from '../../modules/module-registry';
+import { AccountAction, AccountActionsService } from '../../auth/account-actions.service';
+import { LISTED_MODULES, SIDEBAR_MENU, TIMELINE } from '../../modules/module-registry';
 import { TaskCountsService } from '../../data/task-counts.service';
 import { amountsHidden, toggleAmountsHidden } from '../../../shared/utils/privacy';
 
 const COLLAPSED_STORAGE_KEY = 'sidebar-collapsed';
 
 /**
- * The app frame. The main menu (Today, Timeline, Capture, Modules, Search) and the active modules are in a sidebar,
- * collapsible to icons, on wide screens. Small screens have a bottom bar with the main menu, and a slide-out sidebar
- * for the modules and the account. A module brings its own sub-menu (Money: the finance pages).
+ * The app frame. On wide screens the main menu (Today, Calendar, Add, Search), the modules and the account are in a
+ * sidebar, collapsible to icons. Small screens have the main menu as a bottom bar; its Modules page lists the modules
+ * and the account actions. A module brings its own sub-menu (Money: the finance pages).
  */
 @Component({
   selector: 'app-shell',
@@ -75,19 +67,16 @@ export class ShellComponent {
   protected readonly amountsHidden = amountsHidden;
   protected readonly toggleAmountsHidden = toggleAmountsHidden;
   private readonly toasts = inject(ToastService);
-  private readonly alerts = inject(AlertRepository);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly mainMenu = MAIN_MENU;
-  readonly modules = MODULES;
+  readonly mainMenu = SIDEBAR_MENU;
+  readonly modules = LISTED_MODULES;
+  readonly timeline = TIMELINE;
+  /** Password, test notification and sign-out, with their panels (below the page). */
+  protected readonly account = inject(AccountActionsService);
 
   readonly collapsed = signal(readFlag(COLLAPSED_STORAGE_KEY));
-  readonly mobileOpen = signal(false);
-  readonly changingPassword = signal(false);
-  readonly confirmingSignOutOthers = signal(false);
   /** The small menu of the account (password, sign-out). */
   readonly accountMenuOpen = signal(false);
-  readonly sendingTestPush = signal(false);
   /** The import panel opens from Money and Capture; the shell shows it over any page. */
   protected readonly importer = inject(StatementImportLauncher);
   /** "Add transaction" opens from Capture and the Transactions page; the shell shows it over any page too. */
@@ -98,17 +87,14 @@ export class ShellComponent {
   protected readonly overdueTasks = inject(TaskCountsService).overdue;
 
   constructor() {
-    // Close the slide-out menu after navigating.
+    // Close the account menu after navigating.
     inject(Router)
       .events.pipe(
         // Skipped too: the link to the page already open navigates nowhere, but the menu was still tapped.
         filter((event) => event instanceof NavigationEnd || event instanceof NavigationSkipped),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
-        this.mobileOpen.set(false);
-        this.accountMenuOpen.set(false);
-      });
+      .subscribe(() => this.accountMenuOpen.set(false));
   }
 
   /** A click outside the account closes its menu. */
@@ -117,16 +103,10 @@ export class ShellComponent {
     if (!(event.target as Element | null)?.closest?.('.account')) this.accountMenuOpen.set(false);
   }
 
-  /** Escape closes the account menu and the slide-out menu, wherever the focus is. */
+  /** Escape closes the account menu, wherever the focus is. */
   @HostListener('document:keydown.escape')
   closeAccountMenuOnEscape(): void {
     this.accountMenuOpen.set(false);
-    if (!this.mobileOpen()) return;
-    this.mobileOpen.set(false);
-    // The closed menu is hidden: the focus in it goes back to the button that opened it, not to the page's start.
-    const document = this.host.nativeElement.ownerDocument;
-    if (document.activeElement?.closest('#sidebar'))
-      this.host.nativeElement.querySelector<HTMLElement>('[aria-controls="sidebar"]')?.focus();
   }
 
   /** The first letter of the user name, for the avatar. */
@@ -134,30 +114,9 @@ export class ShellComponent {
     return (name.trim()[0] ?? '?').toUpperCase();
   }
 
-  openChangePassword(): void {
+  runAccountAction(action: AccountAction): void {
     this.accountMenuOpen.set(false);
-    this.changingPassword.set(true);
-  }
-
-  /** Sends one test notification to the ntfy topic of the server (Alerts:Push), to check the phone gets it. */
-  sendTestPush(): void {
-    this.accountMenuOpen.set(false);
-    this.sendingTestPush.set(true);
-    this.alerts.sendTestPush().subscribe({
-      next: () => {
-        this.sendingTestPush.set(false);
-        this.toasts.success('Sent a test notification. Look for it in the ntfy app.');
-      },
-      error: (error: unknown) => {
-        this.sendingTestPush.set(false);
-        this.toasts.error(validationDetail(error, 'Could not send the test notification.'));
-      },
-    });
-  }
-
-  openSignOutOthers(): void {
-    this.accountMenuOpen.set(false);
-    this.confirmingSignOutOthers.set(true);
+    action.run();
   }
 
   onImported(summary: ImportSummary): void {
@@ -188,31 +147,6 @@ export class ShellComponent {
         done(false);
         this.toasts.error('The transaction was added, but the receipt could not be linked to it.');
       },
-    });
-  }
-
-  onPasswordChanged(): void {
-    this.changingPassword.set(false);
-    this.toasts.success('Password changed. Other devices were signed out.');
-  }
-
-  signOutOtherDevices(): void {
-    this.confirmingSignOutOthers.set(false);
-    this.auth.signOutOtherDevices().subscribe({
-      next: ({ count }) =>
-        this.toasts.success(
-          count === 0
-            ? 'No other devices were signed in'
-            : `Signed out ${count} other ${count === 1 ? 'session' : 'sessions'}`,
-        ),
-      error: () => this.toasts.error('Could not sign out the other devices. Try again.'),
-    });
-  }
-
-  signOut(): void {
-    this.accountMenuOpen.set(false);
-    this.auth.logout().subscribe({
-      error: () => this.toasts.error('Could not sign out. Try again.'),
     });
   }
 

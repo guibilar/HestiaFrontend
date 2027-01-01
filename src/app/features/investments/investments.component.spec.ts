@@ -151,6 +151,13 @@ describe('InvestmentsComponent', () => {
     await stable();
   }
 
+  /** Opens a report below the GICs, and answers its request. */
+  async function openReport(id: string): Promise<void> {
+    root().querySelector<HTMLButtonElement>(`[data-report="${id}"]`)!.click();
+    TestBed.tick();
+    await stable();
+  }
+
   /** The address of the page, with its query. */
   let startUrl = '';
   beforeEach(() => {
@@ -213,6 +220,9 @@ describe('InvestmentsComponent', () => {
     ]);
     // 287 of 1,096 days are over.
     expect(root().querySelector('.gic-progress')!.getAttribute('aria-valuenow')).toBe('26');
+    // The reports are closed at first.
+    expect(root().querySelectorAll('canvas').length).toBe(1);
+    await openReport('years');
     expect(root().textContent).toContain('Nothing matures in 2028.');
     expect(root().querySelectorAll('canvas').length).toBe(2);
   });
@@ -281,9 +291,10 @@ describe('InvestmentsComponent', () => {
     canWrite = false;
     await load(ladder, [upcoming, active]);
 
-    const buttons = Array.from(root().querySelectorAll('button')).map(text);
+    await openReport('returns');
+    const buttons = Array.from(root().querySelectorAll('button:not([data-report])')).map(text);
     // The documents of each GIC can be read.
-    expect(buttons).toEqual(['Plan a ladder', 'Inflation data', 'Documents', 'Documents']);
+    expect(buttons).toEqual(['Plan a ladder', 'Documents', 'Documents', 'Inflation data']);
   });
 
   it('adds a GIC and loads the page again', async () => {
@@ -420,6 +431,8 @@ describe('InvestmentsComponent', () => {
       ],
     );
 
+    expect(root().querySelector('app-gic-payments')).toBeNull();
+    await openReport('payments');
     const card = root().querySelector('app-gic-payments')!;
     expect(text(card.querySelector('p')!)).toBe('$23,826.35 comes back in the next twelve months');
     const rows = () =>
@@ -445,7 +458,7 @@ describe('InvestmentsComponent', () => {
   it('shows no payments card when nothing is paid in the next twelve months', async () => {
     await load(ladder, [active]);
 
-    expect(root().querySelector('app-gic-payments')).toBeNull();
+    expect(root().querySelector('[data-report="payments"]')).toBeNull();
   });
 
   it('offers a renewal and a reminder, and shows the ones that exist', async () => {
@@ -785,6 +798,7 @@ describe('InvestmentsComponent', () => {
 
   it('lists the interest of the year for the tax return, from the first to the last year', async () => {
     await load(ladder, [upcoming, active]);
+    await openReport('tax');
     const select = root().querySelector<HTMLSelectElement>('app-gic-tax select')!;
     const thisYear = new Date().getFullYear();
     // From 2026 (the first start) to 2029 (the last maturity), newest first, with this year in it.

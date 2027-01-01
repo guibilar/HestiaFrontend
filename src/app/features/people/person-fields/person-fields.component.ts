@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 import { PersonDetailsInputDto } from '../../../core/models/inputs/people-input-dto';
 import { PersonDto } from '../../../core/models/outputs/people-output-dto';
+import { moreDetails } from '../../../shared/utils/more-details';
 import { PEOPLE_LIMITS, REMINDER_CHOICES, groupLabel, parseGroups } from '../people';
 
 export type PersonForm = FormGroup<{
@@ -160,11 +161,7 @@ export function personDetailsOf(form: PersonForm): PersonDetailsInputDto {
         />
         <div class="invalid-feedback">Enter a name.</div>
       </div>
-      <div class="col-6 col-md-3">
-        <label for="person-nickname" class="form-label">Nickname</label>
-        <input id="person-nickname" type="text" class="form-control" formControlName="nickname" />
-      </div>
-      <div class="col-6 col-md-3">
+      <div class="col-12 col-md-6">
         <label for="person-relationship" class="form-label">Relationship</label>
         <input
           id="person-relationship"
@@ -173,19 +170,6 @@ export function personDetailsOf(form: PersonForm): PersonDetailsInputDto {
           placeholder="Friend"
           formControlName="relationship"
         />
-      </div>
-      <div class="col-12">
-        <label for="person-groups" class="form-label">Groups</label>
-        <input
-          id="person-groups"
-          type="text"
-          class="form-control"
-          placeholder="Family, gaming group"
-          formControlName="groups"
-          [class.is-invalid]="form().controls.groups.invalid"
-        />
-        <div class="form-text">Separate groups with commas.</div>
-        <div class="invalid-feedback">At most 20 groups of 50 characters, without “|”.</div>
       </div>
       <fieldset class="col-12">
         <legend class="form-label fs-6 mb-2">Birthday</legend>
@@ -238,34 +222,66 @@ export function personDetailsOf(form: PersonForm): PersonDetailsInputDto {
         <label for="person-phone" class="form-label">Phone</label>
         <input id="person-phone" type="tel" class="form-control" formControlName="phone" />
       </div>
-      <div class="col-12 col-md-6">
-        <label for="person-reminder" class="form-label">Reach-out reminder</label>
-        <select id="person-reminder" class="form-select" formControlName="contactEveryDays">
-          <option [ngValue]="null">No reminder</option>
-          @for (choice of reminders; track choice.days) {
-            <option [ngValue]="choice.days">{{ choice.label }}</option>
-          }
-          @if (customReminder(); as days) {
-            <option [ngValue]="days">Every {{ days }} days</option>
-          }
-        </select>
-        <div class="form-text">
-          “Needs attention” shows the person when it is time to reach out.
+      <details class="col-12 more" [open]="more()" (toggle)="more.set($any($event.target).open)">
+        <summary>More details</summary>
+        <div class="row g-3 mt-0">
+          <div class="col-12 col-md-6">
+            <label for="person-nickname" class="form-label">Nickname</label>
+            <input
+              id="person-nickname"
+              type="text"
+              class="form-control"
+              formControlName="nickname"
+            />
+          </div>
+          <div class="col-12">
+            <label for="person-groups" class="form-label">Groups</label>
+            <input
+              id="person-groups"
+              type="text"
+              class="form-control"
+              placeholder="Family, gaming group"
+              formControlName="groups"
+              [class.is-invalid]="form().controls.groups.invalid"
+            />
+            <div class="form-text">Separate groups with commas.</div>
+            <div class="invalid-feedback">At most 20 groups of 50 characters, without “|”.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="person-reminder" class="form-label">Reach-out reminder</label>
+            <select id="person-reminder" class="form-select" formControlName="contactEveryDays">
+              <option [ngValue]="null">No reminder</option>
+              @for (choice of reminders; track choice.days) {
+                <option [ngValue]="choice.days">{{ choice.label }}</option>
+              }
+              @if (customReminder(); as days) {
+                <option [ngValue]="days">Every {{ days }} days</option>
+              }
+            </select>
+            <div class="form-text">
+              “Needs attention” shows the person when it is time to reach out.
+            </div>
+          </div>
+          <div class="col-12">
+            <label for="person-notes" class="form-label">Notes</label>
+            <textarea
+              id="person-notes"
+              class="form-control"
+              rows="3"
+              formControlName="notes"
+              [maxlength]="limits.notes"
+            ></textarea>
+          </div>
         </div>
-      </div>
-      <div class="col-12">
-        <label for="person-notes" class="form-label">Notes</label>
-        <textarea
-          id="person-notes"
-          class="form-control"
-          rows="3"
-          formControlName="notes"
-          [maxlength]="limits.notes"
-        ></textarea>
-      </div>
+      </details>
     </div>
   `,
   styles: `
+    .more > summary {
+      width: fit-content;
+      color: var(--bs-primary-text-emphasis);
+      cursor: pointer;
+    }
     .small-number {
       width: 6rem;
     }
@@ -280,6 +296,8 @@ export class PersonFieldsComponent {
   readonly limits = PEOPLE_LIMITS;
   readonly months = MONTHS;
   readonly reminders = REMINDER_CHOICES;
+  /** "More details" is open: at once when those fields have a value, or one that is not valid. */
+  readonly more = moreDetails(this.form, ['nickname', 'groups', 'contactEveryDays', 'notes']);
 
   /** A reminder from the server that the choices do not have, so the select keeps it. */
   customReminder(): number | null {

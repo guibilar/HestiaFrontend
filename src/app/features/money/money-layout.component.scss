@@ -112,6 +112,50 @@
   }
 }
 
-.money-group.quiet .money-item {
-  font-size: 0.8125rem;
+// The setup pages: a second, quieter row below the tabs, on those pages only.
+.setup-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.625rem;
+  border-bottom: 2px solid transparent;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bs-emphasis-color);
+  }
+
+  &.active {
+    border-bottom-color: var(--bs-primary);
+    color: var(--bs-primary-text-emphasis);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  // The four setup pages fit on one line of a phone without their icons.
+  .setup-item app-icon {
+    display: none;
+  }
+
+  .setup-item {
+    padding-inline: 0.5rem;
+  }
 }

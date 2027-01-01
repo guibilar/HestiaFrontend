@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { MoneyLayoutComponent } from './money-layout.component';
 import { StatementImportLauncher } from '../../core/data/statement-import-launcher.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,12 +14,12 @@ describe('MoneyLayoutComponent', () => {
     });
   });
 
-  it('keeps the finance sidebar groups as the Money sub-menu, under /money', async () => {
+  it('has the finance pages as tabs, and one Setup tab for the setup pages', async () => {
     const fixture = TestBed.createComponent(MoneyLayoutComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
-    const groups = Array.from(root.querySelectorAll('.money-group')).map((group) => [
+    const groups = Array.from(root.querySelectorAll('.money-group:has(ul)')).map((group) => [
       group.querySelector('.money-group-label')!.textContent!.trim(),
       Array.from(group.querySelectorAll<HTMLAnchorElement>('.money-item')).map((link) => [
         link.textContent!.trim(),
@@ -44,16 +44,40 @@ describe('MoneyLayoutComponent', () => {
           ['Subscriptions', '/money/subscriptions'],
         ],
       ],
-      [
-        'Setup',
-        [
-          ['Accounts', '/money/accounts'],
-          ['Categories', '/money/categories'],
-          ['Tags', '/money/tags'],
-          ['Rules', '/money/rules'],
-        ],
-      ],
     ]);
+    expect(root.querySelector('[data-testid="money-setup"]')!.getAttribute('href')).toBe(
+      '/money/accounts',
+    );
+    expect(root.querySelector('.setup-list')).toBeNull();
+  });
+
+  it('shows the four setup pages as a second row on each of them', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [MoneyLayoutComponent],
+      providers: [provideZonelessChangeDetection(), provideRouter([{ path: '**', children: [] }])],
+    });
+    const fixture = TestBed.createComponent(MoneyLayoutComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    await TestBed.inject(Router).navigateByUrl('/money/rules?tab=flows#unsorted');
+    await fixture.whenStable();
+
+    expect(
+      Array.from(root.querySelectorAll('.setup-item')).map((link) => link.getAttribute('href')),
+    ).toEqual(['/money/accounts', '/money/categories', '/money/tags', '/money/rules']);
+    expect(root.querySelector('.setup-item.active')!.textContent!.trim()).toBe('Rules');
+    expect(root.querySelector('[data-testid="money-setup"]')!.classList).toContain('active');
+
+    // On a narrow screen, the tab of the open page is in view.
+    root.style.display = 'block';
+    root.style.width = '360px';
+    await TestBed.inject(Router).navigateByUrl('/money/subscriptions');
+    await fixture.whenStable();
+    expect(root.querySelector('.setup-list')).toBeNull();
+    const row = root.querySelector('.money-groups')!.getBoundingClientRect();
+    const tab = root.querySelector('.money-item.active')!.getBoundingClientRect();
+    expect(tab.left).toBeGreaterThanOrEqual(row.left);
+    expect(tab.right).toBeLessThanOrEqual(row.right);
   });
 
   it('opens the statement import', async () => {

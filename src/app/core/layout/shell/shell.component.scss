@@ -307,7 +307,7 @@ $bottom-bar-height: 4rem;
   }
 }
 
-// Small screens: top bar plus a slide-out sidebar.
+// Small screens: a top bar, and the main menu as a bottom bar.
 @media (max-width: #{$md - 0.02px}) {
   :host {
     flex-direction: column;
@@ -323,40 +323,6 @@ $bottom-bar-height: 4rem;
     padding: 0.625rem 1rem;
     border-bottom: 1px solid var(--bs-border-color);
     background: var(--bs-body-bg);
-  }
-
-  .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 1045;
-    transform: translateX(-100%);
-    // Hidden (not just moved off screen) when closed, so Tab and screen readers skip it; visibility
-    // switches after the slide-out so the animation still shows.
-    visibility: hidden;
-    transition:
-      transform 0.2s ease,
-      visibility 0s linear 0.2s;
-    box-shadow: var(--bs-box-shadow-lg);
-    // Taller than a phone: the whole menu scrolls, account buttons included, so no page hides behind them.
-    overflow-y: auto;
-
-    .nav-groups {
-      flex-shrink: 0;
-      overflow: visible;
-    }
-
-    &.open {
-      transform: none;
-      visibility: visible;
-      transition: transform 0.2s ease;
-    }
-  }
-
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 1040;
-    background: rgb(0 0 0 / 0.4);
   }
 
   .content-inner {

@@ -1,16 +1,6 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 
 <header class="topbar d-md-none">
-  <button
-    type="button"
-    class="btn btn-icon"
-    aria-label="Open menu"
-    aria-controls="sidebar"
-    [attr.aria-expanded]="mobileOpen()"
-    (click)="mobileOpen.set(true)"
-  >
-    <app-icon name="menu" />
-  </button>
   <a routerLink="/today" class="brand">
     <app-logo [size]="28" />
     <span class="brand-name">Hestia</span>
@@ -26,15 +16,10 @@
   </button>
 </header>
 
-@if (mobileOpen()) {
-  <div class="backdrop d-md-none" (click)="mobileOpen.set(false)" aria-hidden="true"></div>
-}
-
 <nav
   id="sidebar"
-  class="sidebar"
+  class="sidebar d-none d-md-flex"
   [class.collapsed]="collapsed()"
-  [class.open]="mobileOpen()"
   aria-label="Main"
 >
   <div class="sidebar-header">
@@ -42,14 +27,6 @@
       <app-logo [size]="32" />
       <span class="label brand-name">Hestia</span>
     </a>
-    <button
-      type="button"
-      class="btn btn-icon d-md-none ms-auto"
-      aria-label="Close menu"
-      (click)="mobileOpen.set(false)"
-    >
-      <app-icon name="close" />
-    </button>
   </div>
 
   <div class="nav-groups">
@@ -106,6 +83,18 @@
             </a>
           </li>
         }
+        <li>
+          <a
+            class="nav-item"
+            [routerLink]="timeline.route"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [attr.title]="collapsed() ? timeline.label : null"
+          >
+            <app-icon [name]="timeline.icon" />
+            <span class="label">{{ timeline.label }}</span>
+          </a>
+        </li>
       </ul>
     </div>
   </div>
@@ -137,34 +126,19 @@
       </button>
       @if (accountMenuOpen()) {
         <ul id="account-menu" class="account-menu" role="menu">
-          <li role="none">
-            <button type="button" role="menuitem" class="menu-item" (click)="openChangePassword()">
-              <app-icon name="key" /> Change password
-            </button>
-          </li>
-          @if (auth.canWrite()) {
+          @for (action of account.actions(); track action.label) {
             <li role="none">
               <button
                 type="button"
                 role="menuitem"
                 class="menu-item"
-                [disabled]="sendingTestPush()"
-                (click)="sendTestPush()"
+                [disabled]="action.disabled"
+                (click)="runAccountAction(action)"
               >
-                <app-icon name="bell" /> Test push notification
+                <app-icon [name]="action.icon" /> {{ action.label }}
               </button>
             </li>
           }
-          <li role="none">
-            <button type="button" role="menuitem" class="menu-item" (click)="openSignOutOthers()">
-              <app-icon name="devices" /> Sign out other devices
-            </button>
-          </li>
-          <li role="none">
-            <button type="button" role="menuitem" class="menu-item" (click)="signOut()">
-              <app-icon name="log-out" /> Sign out
-            </button>
-          </li>
         </ul>
       }
     </div>
@@ -193,7 +167,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-icon d-none d-md-inline-flex"
+        class="btn btn-icon"
         (click)="toggleCollapsed()"
         [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
         [attr.aria-expanded]="!collapsed()"
@@ -235,21 +209,21 @@
   </app-modal>
 }
 
-@if (changingPassword()) {
-  <app-modal title="Change password" (closed)="changingPassword.set(false)">
+@if (account.changingPassword()) {
+  <app-modal title="Change password" (closed)="account.changingPassword.set(false)">
     <app-change-password-form
-      (changed)="onPasswordChanged()"
-      (cancelled)="changingPassword.set(false)"
+      (changed)="account.passwordChanged()"
+      (cancelled)="account.changingPassword.set(false)"
     />
   </app-modal>
 }
 
-@if (confirmingSignOutOthers()) {
+@if (account.confirmingSignOutOthers()) {
   <app-confirm-dialog
     title="Sign out other devices?"
     message="Every other browser and device signed in to your account is signed out and will need your password again. This one stays signed in."
     confirmLabel="Sign out others"
-    (confirmed)="signOutOtherDevices()"
-    (cancelled)="confirmingSignOutOthers.set(false)"
+    (confirmed)="account.signOutOtherDevices()"
+    (cancelled)="account.confirmingSignOutOthers.set(false)"
   />
 }

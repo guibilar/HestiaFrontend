@@ -246,8 +246,8 @@ export function splitLink(link: string | null): {
 
     .glance-grid {
       display: grid;
-      /* Wide enough for a figure such as $94,512.30 in a compact tile. */
-      grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+      /* Two tiles in each row, also on a phone, as on Android. */
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.75rem;
     }
 

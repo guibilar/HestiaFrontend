@@ -107,6 +107,8 @@ export class RuleListComponent {
   private readonly unsorted = viewChild(UnsortedMerchantsComponent);
   /** A move is on its way: positions are about to change, so the move buttons wait for it. */
   readonly moving = signal(false);
+  /** The rows show the move buttons in place of edit and delete. */
+  readonly ordering = signal(false);
   readonly confirmingApply = signal(false);
   readonly applying = signal(false);
 

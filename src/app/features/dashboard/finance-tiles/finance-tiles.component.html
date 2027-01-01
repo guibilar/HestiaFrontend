@@ -1,9 +1,9 @@
 @if (failed()) {
   <app-error-state message="Could not load the Money figures." (retry)="retry()" />
 } @else {
-  <div class="row row-cols-1 row-cols-sm-2 row-cols-xxl-4 g-3">
+  <div class="row row-cols-2 row-cols-lg-3 row-cols-xxl-5 g-2 g-sm-3">
     @for (card of tiles(); track card.id) {
-      <div class="col" [attr.data-card]="card.id"><app-today-tile [card]="card" /></div>
+      <div class="col" [attr.data-card]="card.id"><app-today-tile [card]="card" compact /></div>
     } @empty {
       @for (place of places; track place) {
         <div class="col">

@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { StatementImportLauncher } from '../../core/data/statement-import-launcher.service';
@@ -15,11 +26,9 @@ export interface MoneyNavLink {
 export interface MoneyNavGroup {
   label: string;
   links: MoneyNavLink[];
-  /** Setup pages: visited now and then, so they sit lower and quieter. */
-  quiet?: boolean;
 }
 
-/** The Money sub-menu: the groups of the old finance sidebar. */
+/** The Money sub-menu. The setup pages are behind one tab: you visit them now and then. */
 export const MONEY_NAV: readonly MoneyNavGroup[] = [
   {
     label: 'Overview',
@@ -43,16 +52,14 @@ export const MONEY_NAV: readonly MoneyNavGroup[] = [
       { path: moneyPath('subscriptions'), label: 'Subscriptions', icon: 'refresh', exact: false },
     ],
   },
-  {
-    label: 'Setup',
-    quiet: true,
-    links: [
-      { path: moneyPath('accounts'), label: 'Accounts', icon: 'bank', exact: false },
-      { path: moneyPath('categories'), label: 'Categories', icon: 'tag', exact: false },
-      { path: moneyPath('tags'), label: 'Tags', icon: 'hash', exact: false },
-      { path: moneyPath('rules'), label: 'Rules', icon: 'rules', exact: false },
-    ],
-  },
+];
+
+/** The pages behind "Setup", as a second row of tabs on each of them. */
+export const MONEY_SETUP: readonly MoneyNavLink[] = [
+  { path: moneyPath('accounts'), label: 'Accounts', icon: 'bank', exact: false },
+  { path: moneyPath('categories'), label: 'Categories', icon: 'tag', exact: false },
+  { path: moneyPath('tags'), label: 'Tags', icon: 'hash', exact: false },
+  { path: moneyPath('rules'), label: 'Rules', icon: 'rules', exact: false },
 ];
 
 /**
@@ -81,7 +88,7 @@ export const MONEY_NAV: readonly MoneyNavGroup[] = [
         }
         <div class="money-groups">
           @for (group of groups; track group.label) {
-            <div class="money-group" [class.quiet]="group.quiet">
+            <div class="money-group">
               <p class="money-group-label" [id]="'money-nav-' + group.label">{{ group.label }}</p>
               <ul class="money-list" [attr.aria-labelledby]="'money-nav-' + group.label">
                 @for (link of group.links; track link.path) {
@@ -92,6 +99,7 @@ export const MONEY_NAV: readonly MoneyNavGroup[] = [
                       routerLinkActive="active"
                       [routerLinkActiveOptions]="{ exact: link.exact }"
                       ariaCurrentWhenActive="page"
+                      (isActiveChange)="$event && showActiveTab()"
                     >
                       <app-icon [name]="link.icon" [size]="18" />
                       <span>{{ link.label }}</span>
@@ -101,7 +109,37 @@ export const MONEY_NAV: readonly MoneyNavGroup[] = [
               </ul>
             </div>
           }
+          <div class="money-group">
+            <!-- Active on each setup page, not only on the one it opens. -->
+            <a
+              class="money-item"
+              [routerLink]="setup[0].path"
+              [class.active]="onSetup()"
+              [attr.aria-current]="onSetup() ? 'true' : null"
+              data-testid="money-setup"
+            >
+              <app-icon name="sliders" [size]="18" />
+              <span>Setup</span>
+            </a>
+          </div>
         </div>
+        @if (onSetup()) {
+          <ul class="setup-list" aria-label="Setup">
+            @for (link of setup; track link.path) {
+              <li>
+                <a
+                  class="setup-item"
+                  [routerLink]="link.path"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                >
+                  <app-icon [name]="link.icon" [size]="16" />
+                  <span>{{ link.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
       </nav>
       <div class="money-content">
         <router-outlet />
@@ -116,4 +154,41 @@ export class MoneyLayoutComponent {
   /** A read-only user (T60) cannot import. */
   protected readonly canWrite = inject(AuthService).canWrite;
   readonly groups = MONEY_NAV;
+  readonly setup = MONEY_SETUP;
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    // On a narrow screen the row scrolls sideways: the tab of the open page must be in view. The links say so
+    // themselves (isActiveChange); this is for Setup.
+    const injector = inject(Injector);
+    effect(() => {
+      if (!this.onSetup()) return;
+      afterNextRender(() => this.showActiveTab(), { injector });
+    });
+  }
+
+  protected showActiveTab(): void {
+    const row = this.host.nativeElement.querySelector('.money-groups');
+    const tab = row?.querySelector('.money-item.active');
+    if (!row || !tab) return;
+    const [outer, inner] = [row.getBoundingClientRect(), tab.getBoundingClientRect()];
+    // Only the row moves, not the page (as scrollIntoView can).
+    if (inner.left < outer.left || inner.right > outer.right) {
+      row.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
+    }
+  }
+
+  /** One of the setup pages is open. */
+  readonly onSetup = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return MONEY_SETUP.some((link) => path === link.path);
+  });
 }

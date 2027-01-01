@@ -17,7 +17,7 @@ import { IconComponent } from '../../shared/ui/icon/icon.component';
   imports: [IconComponent, NgTemplateOutlet, RouterLink],
   template: `
     <div class="mb-4">
-      <h1 class="h3 mb-1">Capture</h1>
+      <h1 class="h3 mb-1">Add</h1>
       <p class="text-body-secondary mb-0">Add something to any module</p>
     </div>
 

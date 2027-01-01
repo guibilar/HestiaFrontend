@@ -87,6 +87,18 @@
               {{ total() }} {{ total() === 1 ? 'rule' : 'rules' }}
             }
           </span>
+          @if (canWrite() && total() > 1) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="ordering()"
+              [class.btn-outline-secondary]="!ordering()"
+              (click)="ordering.set(!ordering())"
+              data-testid="change-order"
+            >
+              {{ ordering() ? 'Done' : 'Change order' }}
+            </button>
+          }
         }
       </div>
     </div>
@@ -139,7 +151,7 @@
                 </span>
               </div>
               <div class="d-flex flex-shrink-0">
-                @if (canWrite()) {
+                @if (ordering()) {
                   <button
                     type="button"
                     class="btn btn-icon"
@@ -150,8 +162,6 @@
                   >
                     <app-icon name="arrow-up" [size]="16" />
                   </button>
-                }
-                @if (canWrite()) {
                   <button
                     type="button"
                     class="btn btn-icon"
@@ -162,8 +172,7 @@
                   >
                     <app-icon name="arrow-down" [size]="16" />
                   </button>
-                }
-                @if (canWrite()) {
+                } @else if (canWrite()) {
                   <button
                     type="button"
                     class="btn btn-icon"
@@ -173,8 +182,6 @@
                   >
                     <app-icon name="pencil" [size]="16" />
                   </button>
-                }
-                @if (canWrite()) {
                   <button
                     type="button"
                     class="btn btn-icon btn-icon-danger"
