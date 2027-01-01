@@ -99,4 +99,6 @@ export interface TodayCard {
   trend: TodayTrend | null;
   /** A route of this app, for example `/money/budgets` or `/money/rules#unsorted`; null for none. */
   link: string | null;
+  /** For an attention item: its alert, to dismiss it. Null for a tile. */
+  alertId?: string | null;
 }

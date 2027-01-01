@@ -209,6 +209,35 @@ describe('DashboardComponent', () => {
     expect(card.textContent).toContain('Savings change is what went into your savings accounts');
   });
 
+  it('shows what was invested apart from the savings', async () => {
+    const { root } = await load(currentMonth(300), {
+      months: [
+        {
+          month: 'Aug 2026',
+          income: 5000,
+          spending: 3000,
+          net: 2000,
+          savingsChange: -8000,
+          invested: 10000,
+        },
+      ],
+      averageMonthlyIncome: 5000,
+      averageMonthlySpending: 3000,
+      averageMonthlyNet: 2000,
+      averageMonthlySavingsChange: -8000,
+      averageMonthlyInvested: 10000,
+      averagedMonths: 1,
+      averagesIncludeCurrentMonth: false,
+    });
+    const card = root.querySelector('app-cash-flow')!;
+
+    const figures = Array.from(card.querySelectorAll('dl > div')).map((e) =>
+      e.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(figures.slice(3)).toEqual(['Invested $10,000.00', 'Savings change -$8,000.00']);
+    expect(card.textContent).toContain('Invested is what went into investments and GICs');
+  });
+
   it('has every figure of the chart in a table too, and back', async () => {
     const { root } = await load(currentMonth(300), {
       months: [

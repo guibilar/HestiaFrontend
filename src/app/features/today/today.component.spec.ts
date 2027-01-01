@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { TodayComponent, displayName, greetingFor } from './today.component';
 import { DataChangesService } from '../../core/data/data-changes.service';
 import { TodayCard, TodayDto } from '../../core/models/outputs/today-output-dto';
+import { ToastService } from '../../shared/ui/toast/toast.service';
 import { setAmountsHidden } from '../../shared/utils/privacy';
 import { HIDDEN_AMOUNT } from '../../shared/utils/format';
 import { TaskDoneService } from '../tasks/task-done.service';
@@ -198,6 +199,47 @@ describe('TodayComponent', () => {
     heading.scrollIntoView = () => undefined;
     bell.click();
     expect(document.activeElement).toBe(heading);
+  });
+
+  it('dismisses an item at once, and brings it back with Undo', async () => {
+    const body = completeAnswer();
+    body.cards.find((c) => c.id === 'money.unsorted')!.alertId = 'a1';
+    await answer(body);
+    // Only an item with an alert id has the button.
+    const buttons = root().querySelectorAll<HTMLButtonElement>('.attention-dismiss');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].getAttribute('aria-label')).toContain('Dismiss: 4 transactions');
+
+    buttons[0].click();
+    http
+      .expectOne((r) => r.method === 'POST' && r.url === '/api/alerts/a1/dismiss')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable();
+    expect(root().querySelector('[data-card="money.unsorted"]')).toBeNull();
+    expect(root().querySelector('[data-testid="bell"]')!.getAttribute('aria-label')).toBe(
+      '2 items need attention',
+    );
+
+    TestBed.inject(ToastService).toasts().at(-1)!.action!.run();
+    http
+      .expectOne((r) => r.method === 'DELETE' && r.url === '/api/alerts/a1/dismiss')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    TestBed.tick();
+    await answer(body, '/api/today?refresh=true');
+    expect(root().querySelector('[data-card="money.unsorted"]')).not.toBeNull();
+  });
+
+  it('shows the item again when the dismissal fails', async () => {
+    const body = completeAnswer();
+    body.cards.find((c) => c.id === 'money.unsorted')!.alertId = 'a1';
+    await answer(body);
+
+    root().querySelector<HTMLButtonElement>('.attention-dismiss')!.click();
+    http.expectOne('/api/alerts/a1/dismiss').flush(null, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+
+    expect(root().querySelector('[data-card="money.unsorted"]')).not.toBeNull();
+    expect(TestBed.inject(ToastService).toasts().at(-1)!.kind).toBe('error');
   });
 
   it('shows no "Needs attention" list when nothing needs a look', async () => {

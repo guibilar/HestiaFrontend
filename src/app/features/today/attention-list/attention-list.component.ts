@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
 import { Router, RouterLink, UrlTree } from '@angular/router';
+import { AlertDismissals } from '../../../core/alerts/alert-dismissals.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TodayCard } from '../../../core/models/outputs/today-output-dto';
 import { IconComponent, IconName } from '../../../shared/ui/icon/icon.component';
 import { fillTodayText } from '../today-text';
@@ -9,7 +11,7 @@ import { fillTodayText } from '../today-text';
  */
 export type AttentionListItem = Pick<
   TodayCard,
-  'id' | 'kind' | 'severity' | 'text' | 'values' | 'link'
+  'id' | 'kind' | 'severity' | 'text' | 'values' | 'link' | 'alertId'
 >;
 
 /** Icons by item kind. A kind not in the list gets a general icon. */
@@ -40,7 +42,7 @@ const ICONS: Record<string, IconName> = {
 
 /**
  * The "Needs attention" card of Today and of the Money dashboard: the items in the given order, each with its text
- * filled in (app formats, privacy mode) and its link. Content inside the element shows above the list, for example a
+ * filled in (app formats, privacy mode), its link, and a button that dismisses it. Content inside the element shows above the list, for example a
  * note on a partial check.
  */
 @Component({
@@ -64,6 +66,17 @@ const ICONS: Record<string, IconName> = {
                   <app-icon name="arrow-right" [size]="14" class="text-body-secondary" />
                 } @else {
                   <span class="flex-grow-1">{{ text(item) }}</span>
+                }
+                @if (item.alertId && canWrite()) {
+                  <button
+                    type="button"
+                    class="attention-dismiss"
+                    [attr.aria-label]="'Dismiss: ' + text(item)"
+                    title="Dismiss"
+                    (click)="dismiss(item.alertId)"
+                  >
+                    <app-icon name="close" [size]="14" />
+                  </button>
                 }
               </li>
             }
@@ -91,6 +104,26 @@ const ICONS: Record<string, IconName> = {
       }
     }
 
+    .attention-dismiss {
+      display: inline-flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      margin: -0.25rem -0.5rem -0.25rem 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--bs-secondary-color);
+
+      &:hover {
+        background: var(--bs-body-bg);
+        color: var(--bs-emphasis-color);
+      }
+    }
+
     .attention-link {
       color: var(--bs-emphasis-color);
       text-decoration: none;
@@ -104,6 +137,10 @@ const ICONS: Record<string, IconName> = {
 })
 export class AttentionListComponent {
   private readonly router = inject(Router);
+  private readonly dismissals = inject(AlertDismissals);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The read-only token cannot dismiss. */
+  readonly canWrite = inject(AuthService).canWrite;
 
   readonly items = input.required<readonly AttentionListItem[]>();
   /** The id of the heading, unique on the page. */
@@ -112,6 +149,14 @@ export class AttentionListComponent {
   /** The sentence, with its values filled in. */
   text(item: AttentionListItem): string {
     return fillTodayText(item.text, item.values);
+  }
+
+  /** The item goes away with its button, so the focus moves to the heading. */
+  dismiss(alertId: string): void {
+    const heading = this.host.nativeElement.querySelector('h2');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
+    this.dismissals.dismiss(alertId);
   }
 
   icon(item: AttentionListItem): IconName {

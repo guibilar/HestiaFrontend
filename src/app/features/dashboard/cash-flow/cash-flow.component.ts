@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { BaseChartDirective } from 'ng2-charts';
-import { ChartHelper, hasSavingsChange } from '../../../shared/charts/chart-helper';
+import { ChartHelper, hasInvested, hasSavingsChange } from '../../../shared/charts/chart-helper';
 import { chartTheme, cashFlowColors } from '../../../shared/charts/chart-theme';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { CashFlowReportOutputDto } from '../../../core/models/outputs/cash-flow-report-output-dto';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 
 /**
- * Income against spending, and what was left over, per month, with the monthly averages above. How the savings
- * accounts changed is shown too when any account has activity. Every figure is also in a table.
+ * Income against spending, and what was left over, per month, with the monthly averages above. What was invested and
+ * how the savings accounts changed are shown too, each when it has activity. Every figure is also in a table.
  */
 @Component({
   selector: 'app-cash-flow',
@@ -18,6 +18,7 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
       class="row row-cols-2 g-2 mb-3"
       [class.row-cols-sm-3]="averages().length === 3"
       [class.row-cols-sm-4]="averages().length === 4"
+      [class.row-cols-sm-5]="averages().length === 5"
     >
       @for (average of averages(); track average.label) {
         <div class="col">
@@ -36,6 +37,9 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
         <p class="mb-1">Averages per month · {{ caption() }}</p>
         <p class="mb-0">
           Left over is income minus spending.
+          @if (withInvested()) {
+            Invested is what went into investments and GICs, minus what came out.
+          }
           @if (withSavings()) {
             Savings change is what went into your savings accounts, minus what came out.
           }
@@ -79,6 +83,9 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
               <th scope="col" class="text-end">Income</th>
               <th scope="col" class="text-end">Spending</th>
               <th scope="col" class="text-end">Left over</th>
+              @if (withInvested()) {
+                <th scope="col" class="text-end">Invested</th>
+              }
               @if (withSavings()) {
                 <th scope="col" class="text-end">Savings change</th>
               }
@@ -93,6 +100,9 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
                 <td class="text-end" [class.text-danger]="month.net < 0">
                   {{ month.net | money }}
                 </td>
+                @if (withInvested()) {
+                  <td class="text-end">{{ month.invested ?? 0 | money }}</td>
+                }
                 @if (withSavings()) {
                   <td class="text-end">{{ month.savingsChange | money }}</td>
                 }
@@ -111,6 +121,7 @@ export class CashFlowComponent {
   readonly report = input.required<CashFlowReportOutputDto>();
   readonly view = signal<'chart' | 'table'>('chart');
 
+  readonly withInvested = computed(() => hasInvested(this.report()));
   readonly withSavings = computed(() => hasSavingsChange(this.report()));
 
   private readonly colors = computed(() => cashFlowColors(chartTheme(this.theme.theme())));
@@ -123,6 +134,13 @@ export class CashFlowComponent {
       { label: 'Spending', amount: report.averageMonthlySpending, color: colors.spending },
       { label: 'Left over', amount: report.averageMonthlyNet, color: colors.net },
     ];
+    if (this.withInvested()) {
+      averages.push({
+        label: 'Invested',
+        amount: report.averageMonthlyInvested ?? 0,
+        color: colors.invested,
+      });
+    }
     if (this.withSavings()) {
       averages.push({
         label: 'Savings change',

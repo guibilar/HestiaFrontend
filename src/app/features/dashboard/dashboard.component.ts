@@ -35,6 +35,7 @@ import { DataChangesService } from '../../core/data/data-changes.service';
 import { PLAN_LABELS } from '../../shared/utils/account-labels';
 import { keptValueOf, valueOf } from '../../shared/utils/resource-value';
 import { formatDay, formatCurrency } from '../../shared/utils/format';
+import { AlertDismissals } from '../../core/alerts/alert-dismissals.service';
 import { AlertRepository } from '../../core/api/alert-repository';
 import { AttentionListComponent } from '../today/attention-list/attention-list.component';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -83,6 +84,7 @@ export class DashboardComponent {
   private readonly transactionRepository = inject(TransactionRepository);
   private readonly accountRepository = inject(AccountRepository);
   private readonly alertRepository = inject(AlertRepository);
+  private readonly dismissals = inject(AlertDismissals);
   /** A statement imported from the sidebar reloads everything below. */
   private readonly dataChanges = inject(DataChangesService);
 
@@ -157,7 +159,9 @@ export class DashboardComponent {
    * the rules, so the dashboard and Today show the same items.
    */
   readonly attention = computed(() =>
-    (this.alertList()?.alerts ?? []).filter((alert) => alert.module === MONEY),
+    this.dismissals.visible(
+      (this.alertList()?.alerts ?? []).filter((alert) => alert.module === MONEY),
+    ),
   );
   /** The status of the last check of the Money rules; Complete when the server does not say. */
   readonly attentionStatus = computed(
