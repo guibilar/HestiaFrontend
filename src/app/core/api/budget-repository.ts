@@ -22,10 +22,6 @@ export class BudgetRepository {
     return this.http.put<void>(`${this.baseUrl}/${id}`, budgetDto);
   }
 
-  getById(id: string): Observable<BudgetOutputDto> {
-    return this.http.get<BudgetOutputDto>(`${this.baseUrl}/${id}`);
-  }
-
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }

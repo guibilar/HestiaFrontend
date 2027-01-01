@@ -4,16 +4,7 @@
 </div>
 
 <!-- Headline numbers -->
-<app-finance-tiles
-  class="d-block mb-3"
-  [monthReport]="monthReport"
-  [yearReport]="yearReport"
-  [cashFlow]="cashFlow"
-  [netWorth]="netWorth"
-  [budgets]="budgets"
-  [gicLadder]="gicLadder"
-  [today]="today()"
-/>
+<app-finance-tiles class="d-block mb-3" />
 
 <!-- What needs a look: only when something does, or when the check did not work -->
 @if (attentionError() || attentionStatus() === 'Failed') {

@@ -40,11 +40,6 @@ export class DocumentRepository {
     });
   }
 
-  /** The documents linked to one finance transaction, newest first. */
-  listByTransaction(transactionId: string): Observable<DocumentSummaryDto[]> {
-    return this.listByLink(MONEY_TRANSACTION_LINK, transactionId);
-  }
-
   /** The documents linked to one thing of a kind (for example `Money.Gic`), newest first. */
   listByLink(kind: string, targetId: string): Observable<DocumentSummaryDto[]> {
     const params = new HttpParams().set('kind', kind).set('id', targetId);

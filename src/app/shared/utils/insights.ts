@@ -1,7 +1,4 @@
-import {
-  RecurringCadence,
-  RecurringPaymentDto,
-} from '../../core/models/outputs/insights-output-dto';
+import { RecurringCadence } from '../../core/models/outputs/insights-output-dto';
 import { formatDay } from './format';
 
 /** "every month", for a line under a recurring payment. */
@@ -12,20 +9,6 @@ export const CADENCE_LABELS: Record<RecurringCadence, string> = {
   Quarterly: 'every 3 months',
   Yearly: 'every year',
 };
-
-/** How a recurring payment's status reads, and its badge colour. */
-export function recurringStatus(
-  payment: RecurringPaymentDto,
-): { label: string; tone: string } | null {
-  switch (payment.status) {
-    case 'Late':
-      return { label: 'Late or missed', tone: 'warning' };
-    case 'Stopped':
-      return { label: 'Stopped', tone: 'secondary' };
-    default:
-      return null;
-  }
-}
 
 /**
  * How much one amount changed from another, as people say it: "12% more", "5% less", "about the same" (within 1%).

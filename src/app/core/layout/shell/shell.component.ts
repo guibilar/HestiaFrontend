@@ -39,7 +39,7 @@ import { TransactionAddLauncher } from '../../data/transaction-add-launcher.serv
 import { DocumentRepository } from '../../api/document-repository';
 import { AlertRepository } from '../../api/alert-repository';
 import { validationDetail } from '../../../shared/utils/problem-detail';
-import { MAIN_MENU, activeModules } from '../../modules/module-registry';
+import { MAIN_MENU, MODULES } from '../../modules/module-registry';
 import { TaskCountsService } from '../../data/task-counts.service';
 import { amountsHidden, toggleAmountsHidden } from '../../../shared/utils/privacy';
 
@@ -79,7 +79,7 @@ export class ShellComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly mainMenu = MAIN_MENU;
-  readonly modules = activeModules();
+  readonly modules = MODULES;
 
   readonly collapsed = signal(readFlag(COLLAPSED_STORAGE_KEY));
   readonly mobileOpen = signal(false);

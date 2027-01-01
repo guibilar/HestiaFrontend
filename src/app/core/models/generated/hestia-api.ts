@@ -41,41 +41,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/sample/activity': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['SampleActivityDto'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/today': {
     parameters: {
       query?: never;
@@ -821,23 +786,6 @@ export interface paths {
     post?: never;
     /** Deletes the CPI of a month that was entered by hand (409 for a value of the bank). */
     delete: operations['DeleteInflationMonth'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/Reports/recurring': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Payments that come again and again (subscriptions, bills, rent): what they cost, when the next is due, price changes. */
-    get: operations['GetRecurringReport'];
-    put?: never;
-    post?: never;
-    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1764,7 +1712,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations['GetInboxNote'];
+    get?: never;
     /** Changes the text of a note. */
     put: operations['UpdateInboxNote'];
     post?: never;
@@ -2044,8 +1992,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Changes a contact (all values). */
-    put: operations['UpdateInteraction'];
+    put?: never;
     post?: never;
     /** Deletes a contact. */
     delete: operations['DeleteInteraction'];
@@ -2141,65 +2088,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/sample/items': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: {
-      parameters: {
-        query?: {
-          page?: number | string;
-          pageSize?: number | string;
-        };
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody?: never;
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            'application/json': components['schemas']['PaginatedListOfSampleItemDto'];
-          };
-        };
-      };
-    };
-    put?: never;
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          'application/json': components['schemas']['CreateSampleItemRequest'];
-        };
-      };
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content?: never;
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/search': {
     parameters: {
       query?: never;
@@ -2270,7 +2158,7 @@ export interface paths {
     };
     /**
      * A page of tasks: by due date (tasks without one last), then the manual order; done tasks: the last done first.
-     * @description Filters: status (Open, Done), tag, due (today; overdue: open and due before today; upcoming: the next 7 days after today; later: after those days; none: no due date), q (words in the title, the notes, or the tags). "Today" is in the time zone of the host (Tasks:TimeZone).
+     * @description Filters: status (Open, Done), tag, due (today; overdue: open and due before today; upcoming: the next 7 days after today; later: after those days; none: no due date), q (words in the title, the notes, or the tags). "Today" is in the time zone of the host (Hestia:TimeZone).
      */
     get: operations['ListTasks'];
     put?: never;
@@ -2294,23 +2182,6 @@ export interface paths {
     };
     /** The counts of open tasks due today, overdue, and upcoming (7 days), for the badges. */
     get: operations['GetTaskSummary'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/tasks/tags': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** The tags in use, by name, with the count of tasks (open and done) that have each one. */
-    get: operations['ListTaskTags'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2946,9 +2817,6 @@ export interface components {
       name: null | string;
       /** Format: int32 */
       sortOrder?: null | number | string;
-    };
-    CreateSampleItemRequest: {
-      name: null | string;
     };
     CreateTaskLinkRequest: {
       kind: null | string;
@@ -3817,19 +3685,6 @@ export interface components {
       hasPreviousPage?: boolean;
       hasNextPage?: boolean;
     };
-    PaginatedListOfSampleItemDto: {
-      items?: components['schemas']['SampleItemDto'][];
-      /** Format: int32 */
-      page?: number | string;
-      /** Format: int32 */
-      pageSize?: number | string;
-      /** Format: int32 */
-      totalCount?: number | string;
-      /** Format: int32 */
-      totalPages?: number | string;
-      hasPreviousPage?: boolean;
-      hasNextPage?: boolean;
-    };
     PaginatedListOfTaskSummaryDto: {
       items?: components['schemas']['TaskSummaryDto'][];
       /** Format: int32 */
@@ -3949,14 +3804,6 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
-    PriceChange: {
-      /** Format: double */
-      from?: number | string;
-      /** Format: double */
-      to?: number | string;
-      /** Format: date-time */
-      since?: string;
-    };
     PriceIndexInputDto: {
       /** Format: double */
       value: null | number | string;
@@ -3970,41 +3817,6 @@ export interface components {
       /** Format: double */
       annualRate?: null | number | string;
     };
-    /** @enum {unknown} */
-    RecurringCadence: 'Weekly' | 'Biweekly' | 'Monthly' | 'Quarterly' | 'Yearly';
-    RecurringPayment: {
-      name?: string;
-      cadence?: components['schemas']['RecurringCadence'];
-      status?: components['schemas']['RecurringStatus'];
-      /** Format: double */
-      amount?: number | string;
-      variableAmount?: boolean;
-      /** Format: date-time */
-      firstDate?: string;
-      /** Format: date-time */
-      lastDate?: string;
-      /** Format: double */
-      lastAmount?: number | string;
-      /** Format: date-time */
-      nextDate?: string;
-      /** Format: int32 */
-      count?: number | string;
-      /** Format: double */
-      monthlyCost?: number | string;
-      /** Format: double */
-      yearlyCost?: number | string;
-      category?: null | components['schemas']['CategoryReferenceDto'];
-      priceChange?: null | components['schemas']['PriceChange'];
-    };
-    RecurringReport: {
-      payments?: components['schemas']['RecurringPayment'][];
-      /** Format: double */
-      monthlyTotal?: number | string;
-      /** Format: double */
-      yearlyTotal?: number | string;
-    };
-    /** @enum {unknown} */
-    RecurringStatus: 'Active' | 'Late' | 'Stopped';
     /** @enum {unknown} */
     RegisteredPlan: 'None' | 'Tfsa' | 'Rrsp' | 'Fhsa';
     /** @enum {unknown} */
@@ -4101,18 +3913,6 @@ export interface components {
       checked?: number | string;
       /** Format: int32 */
       updated?: number | string;
-    };
-    SampleActivityDto: {
-      /** Format: int32 */
-      itemsCreated: number | string;
-      lastItemName: null | string;
-    };
-    SampleItemDto: {
-      /** Format: uuid */
-      id: string;
-      name: string;
-      /** Format: date-time */
-      createdAt: string;
     };
     SaveJournalEntryRequest: {
       text: null | string;
@@ -4232,11 +4032,6 @@ export interface components {
       /** Format: int32 */
       remindDaysBefore?: null | number | string;
       notes?: null | string;
-    };
-    TagCountDto: {
-      name: string;
-      /** Format: int32 */
-      count: number | string;
     };
     TagInputDto: {
       name: string;
@@ -6151,26 +5946,6 @@ export interface operations {
       };
     };
   };
-  GetRecurringReport: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['RecurringReport'];
-        };
-      };
-    };
-  };
   GetSpendingForecast: {
     parameters: {
       query?: never;
@@ -7271,28 +7046,6 @@ export interface operations {
       };
     };
   };
-  GetInboxNote: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['InboxItemDto'];
-        };
-      };
-    };
-  };
   UpdateInboxNote: {
     parameters: {
       query?: never;
@@ -7813,32 +7566,6 @@ export interface operations {
       };
     };
   };
-  UpdateInteraction: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['InteractionRequest'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['InteractionDto'];
-        };
-      };
-    };
-  };
   DeleteInteraction: {
     parameters: {
       query?: never;
@@ -8182,26 +7909,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TaskCountsDto'];
-        };
-      };
-    };
-  };
-  ListTaskTags: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['TagCountDto'][];
         };
       };
     };

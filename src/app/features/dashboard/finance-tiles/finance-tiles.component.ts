@@ -1,165 +1,56 @@
-import { ChangeDetectionStrategy, Component, Resource, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { CategorizedReportOutputDto } from '../../../core/models/outputs/categorized-report-output-dto';
-import { CashFlowReportOutputDto } from '../../../core/models/outputs/cash-flow-report-output-dto';
-import { NetWorthReportDto } from '../../../core/models/outputs/net-worth-output-dto';
-import { BudgetOutputDto } from '../../../core/models/outputs/budget-output-dto';
-import { PaginatedResult } from '../../../core/models/outputs/paginated-result-output-dto';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { TodayRepository } from '../../../core/api/today-repository';
+import { DataChangesService } from '../../../core/data/data-changes.service';
+import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
-import { StatCardComponent, StatTone } from '../../../shared/ui/stat-card/stat-card.component';
-import { valueOf } from '../../../shared/utils/resource-value';
-import { anyMonthFinished } from '../../../shared/utils/months';
-import { GicLadderReport } from '../../../core/models/outputs/gic-output-dto';
-import { GicStatus } from '../../../core/models/enums/gic';
-import { formatCurrency, formatDay } from '../../../shared/utils/format';
-import { changeText, compared } from '../../../shared/utils/insights';
-import { moneyPath } from '../../money/money-paths';
-import {
-  budgetsOverLimit,
-  leftOverThisMonth,
-  netWorthChange,
-  previousMonthToDateLabel,
-  spentThisMonth,
-  usualByNow,
-} from '../dashboard-stats';
+import { keptValueOf } from '../../../shared/utils/resource-value';
+import { TodayTileComponent } from '../../today/today-tile/today-tile.component';
 
-interface Hint {
-  text: string;
-  tone: StatTone;
-  up: boolean;
-}
+/** The module name of the finance tiles in `GET /api/today`. */
+const MONEY = 'Money';
 
 /**
- * The four headline numbers of Money: spent this month, left over, net worth and budgets over their limit, on the
- * Dashboard. A fifth, the GICs, shows only when a GIC is held today. The page loads the reports and passes them in, so it asks once for what its other cards also use.
- * Today shows the same tiles from the Today API of Hestia.Api (T10); the server has a copy of these rules.
+ * The headline numbers of Money on the dashboard: the Money tiles of `GET /api/today`, the same as on Today. The server
+ * owns the rules. A tile whose report did not load says so itself.
  */
 @Component({
   selector: 'app-finance-tiles',
-  imports: [RouterLink, SkeletonComponent, StatCardComponent],
+  imports: [ErrorStateComponent, SkeletonComponent, TodayTileComponent],
   templateUrl: './finance-tiles.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinanceTilesComponent {
-  readonly monthReport = input.required<Resource<CategorizedReportOutputDto | undefined>>();
-  readonly yearReport = input.required<Resource<CategorizedReportOutputDto | undefined>>();
-  readonly cashFlow = input.required<Resource<CashFlowReportOutputDto | undefined>>();
-  readonly netWorth = input.required<Resource<NetWorthReportDto | undefined>>();
-  readonly budgets = input.required<Resource<PaginatedResult<BudgetOutputDto> | undefined>>();
-  /** The GICs that are not paid out. Optional: without it, or without a GIC, their tile does not show. */
-  readonly gicLadder = input<Resource<GicLadderReport | undefined>>();
-  /** The day the figures are for; the page reads it again when its data reloads. */
-  readonly today = input.required<Date>();
+  private readonly todayRepository = inject(TodayRepository);
+  private readonly dataChanges = inject(DataChangesService);
 
-  protected readonly netWorthLink = moneyPath('net-worth');
-  protected readonly budgetsLink = moneyPath('budgets');
-  protected readonly investmentsLink = moneyPath('investments');
+  /** Clicks on "Retry". */
+  private readonly retries = signal(0);
+  /** The data version when the page opened: a later version means the data changed since. */
+  private readonly firstVersion = this.dataChanges.version();
 
-  readonly spent = computed(() => {
-    const month = valueOf(this.monthReport());
-    return month ? spentThisMonth(month) : null;
+  /** The first load can use the server's short cache. A retry, or a change to the data, asks for a new answer. */
+  private readonly answer = rxResource({
+    params: () => ({ version: this.dataChanges.version(), retries: this.retries() }),
+    stream: ({ params }) =>
+      this.todayRepository.get(params.retries > 0 || params.version !== this.firstVersion),
   });
+  /** The last answer stays while the next one loads. */
+  private readonly today = keptValueOf(this.answer);
 
-  readonly spentHint = computed<Hint | null>(() => {
-    const spent = this.spent();
-    const month = valueOf(this.monthReport());
-    if (spent === null || !month) return null;
-    // Like for like: last month up to the same day, not all of it against a month in progress.
-    const previous = month.previousMonthToDateTotal;
-    const change = previous == null ? null : changeText(spent, previous);
-    if (change === null) return null;
-    // Within 1% is "about the same": neither good nor bad, and no arrow.
-    const same = change.text === 'about the same';
-    return {
-      text: compared(change, previousMonthToDateLabel(this.today())),
-      tone: same ? 'neutral' : change.up ? 'bad' : 'good',
-      up: change.up,
-    };
-  });
+  readonly tiles = computed(() =>
+    (this.today()?.cards ?? []).filter((card) => card.module === MONEY && card.type === 'Tile'),
+  );
 
-  /**
-   * This month against a usual one at the same point: the monthly average spread evenly over the month, up to
-   * today. A whole usual month against a few days of this one would always read as far under.
-   */
-  readonly usualHint = computed<Hint | null>(() => {
-    const spent = this.spent();
-    const year = valueOf(this.yearReport());
-    if (spent === null || !year || year.averageMonthlyTotal <= 0) return null;
-    // With no month of the year over yet (every January), the API averages the running month itself: this month
-    // against itself. The like-for-like comparison with last month says it instead.
-    const runningMonthOnly =
-      year.averageIncludesCurrentMonth ??
-      !anyMonthFinished(
-        year.monthlyData.map((month) => month.month),
-        this.today(),
-      );
-    if (runningMonthOnly) return null;
-    const expected = usualByNow(year.averageMonthlyTotal, this.today());
-    const difference = spent - expected;
-    return {
-      text: `${this.format(Math.abs(difference))} ${difference > 0 ? 'over' : 'under'} a usual month by now`,
-      tone: difference > 0 ? 'bad' : 'good',
-      up: difference > 0,
-    };
-  });
+  /** No answer, or one without the Money tiles (the whole module failed). */
+  readonly failed = computed(
+    () => this.tiles().length === 0 && (!!this.answer.error() || this.today() !== undefined),
+  );
 
-  readonly leftOver = computed(() => {
-    const report = valueOf(this.cashFlow());
-    return report ? leftOverThisMonth(report, this.today()) : undefined;
-  });
-  readonly leftOverHint = computed<{ text: string; tone: StatTone }>(() => {
-    const month = this.leftOver();
-    if (!month) return { text: 'No income or spending yet', tone: 'neutral' };
-    // Before payday, spending alone isn't a warning.
-    if (month.income === 0) return { text: 'No income yet this month', tone: 'neutral' };
-    return month.net >= 0
-      ? { text: 'Income less spending so far', tone: 'good' }
-      : { text: 'More went out than came in', tone: 'bad' };
-  });
+  /** The places that show while the first answer loads: the four tiles that are always there. */
+  protected readonly places = [1, 2, 3, 4];
 
-  readonly netWorthValue = computed(() => valueOf(this.netWorth()));
-  readonly netWorthHint = computed<Hint | null>(() => {
-    const report = this.netWorthValue();
-    if (!report) return null;
-    // Nothing to go on until a balance is entered (or a statement brings one).
-    if (report.months.length === 0) {
-      return { text: 'Enter a balance to start', tone: 'neutral', up: true };
-    }
-    const change = netWorthChange(report.months);
-    if (change === null) return null;
-    return {
-      text: `${change >= 0 ? '+' : '−'}${this.format(Math.abs(change))} since last month`,
-      tone: change > 0 ? 'good' : change < 0 ? 'bad' : 'neutral',
-      up: change >= 0,
-    };
-  });
-
-  readonly budgetSummary = computed(() => {
-    const items = valueOf(this.budgets())?.items;
-    if (!items) return null;
-    const over = budgetsOverLimit(items);
-    return { total: items.length, over };
-  });
-
-  /**
-   * What the GICs held today are worth, and the next one that matures. Null without one, and when the ladder did not
-   * load: most people have no GIC, so a tile that says "could not load" would be noise. The same rule as Today.
-   */
-  readonly gics = computed(() => {
-    const resource = this.gicLadder();
-    const ladder = resource ? valueOf(resource) : undefined;
-    // The GICs that are held today, as the net worth counts them: not one that is not bought yet.
-    const held = (ladder?.rungs ?? []).filter((rung) => rung.status === GicStatus.Active);
-    if (held.length === 0) return null;
-    // The rungs are by maturity date.
-    const next = held[0];
-    return {
-      value: held.reduce((sum, rung) => sum + rung.value, 0),
-      hint: `Next: ${next.issuer} on ${formatDay(next.maturityDate)}`,
-    };
-  });
-
-  format(amount: number): string {
-    return formatCurrency(amount);
+  retry(): void {
+    this.retries.update((n) => n + 1);
   }
 }

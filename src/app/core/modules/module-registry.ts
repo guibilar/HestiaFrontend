@@ -1,8 +1,5 @@
 import { IconName } from '../../shared/ui/icon/icon.component';
 
-/** `active`: the module works and opens. `coming-soon`: shown, so the place for it is clear, but not open yet. */
-export type ModuleStatus = 'active' | 'coming-soon';
-
 /** One area of the app, like Money or Documents. The Modules page, the menu and Today read this list. */
 export interface AppModule {
   /** Stable key, also used in tests and test ids. */
@@ -13,7 +10,6 @@ export interface AppModule {
   readonly icon: IconName;
   /** Absolute route of the module's home page. */
   readonly route: string;
-  readonly status: ModuleStatus;
 }
 
 /** All modules, in the order the Modules page shows them. Add a new module here, with its routes. */
@@ -24,7 +20,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'Spending, budgets, subscriptions and net worth',
     icon: 'banknote',
     route: '/money',
-    status: 'active',
   },
   {
     id: 'documents',
@@ -32,7 +27,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'Scans, receipts and the dates they expire',
     icon: 'file-text',
     route: '/documents',
-    status: 'active',
   },
   {
     id: 'tasks',
@@ -40,7 +34,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'To-dos and maintenance that comes back',
     icon: 'list-checks',
     route: '/tasks',
-    status: 'active',
   },
   {
     id: 'home',
@@ -48,7 +41,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'The home, what is in it, and its upkeep',
     icon: 'house',
     route: '/home',
-    status: 'active',
   },
   {
     id: 'people',
@@ -56,7 +48,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'Birthdays, gifts and lent items',
     icon: 'users',
     route: '/people',
-    status: 'active',
   },
   {
     id: 'inbox',
@@ -64,7 +55,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'Quick notes, to sort later',
     icon: 'note',
     route: '/inbox',
-    status: 'active',
   },
   {
     id: 'calendar',
@@ -72,7 +62,6 @@ export const MODULES: readonly AppModule[] = [
     description: 'Events, birthdays and every date at home',
     icon: 'calendar',
     route: '/calendar',
-    status: 'active',
   },
   {
     id: 'journal',
@@ -80,13 +69,13 @@ export const MODULES: readonly AppModule[] = [
     description: 'Notes on the day, and on this day in other years',
     icon: 'book-open',
     route: '/journal',
-    status: 'active',
   },
 ];
 
-/** The modules that open today. */
-export function activeModules(modules: readonly AppModule[] = MODULES): AppModule[] {
-  return modules.filter((module) => module.status === 'active');
+/** The module with this server name ("Money"), or undefined for one that this app does not know. */
+export function registryModule(serverName: string): AppModule | undefined {
+  const id = serverName.toLowerCase();
+  return MODULES.find((module) => module.id === id);
 }
 
 /** One entry of the main menu (the sidebar on wide screens, the bottom bar on narrow ones). */

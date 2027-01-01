@@ -78,9 +78,9 @@ describe('DocumentRepository', () => {
     expect(types.at(-1)).toBe(HttpEventType.Response);
   });
 
-  it('lists the documents of one transaction', () => {
+  it('lists the documents linked to one thing', () => {
     let documents: unknown;
-    repository.listByTransaction(TX_ID).subscribe((d) => (documents = d));
+    repository.listByLink('Money.Transaction', TX_ID).subscribe((d) => (documents = d));
     const request = http.expectOne((r) => r.method === 'GET' && r.url === '/api/documents/by-link');
     expect(request.request.params.get('kind')).toBe('Money.Transaction');
     expect(request.request.params.get('id')).toBe(TX_ID);

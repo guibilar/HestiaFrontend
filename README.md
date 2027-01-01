@@ -51,7 +51,6 @@ only shows them:
   error with "Retry". The other modules keep their cards.
 - "Refresh" asks the server for a new answer (`?refresh=true`), past its 30-second cache. A statement import or a
   new transaction from this app does the same.
-- A module in the registry that the server has no cards for shows a "Coming soon" card.
 - A card link is a route of this app. The page keeps its query string and its fragment, for example
   `/money/rules#unsorted` or `/money/transactions#import`.
 

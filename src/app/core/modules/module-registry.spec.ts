@@ -1,16 +1,16 @@
-import { AppModule, MAIN_MENU, MODULES, activeModules } from './module-registry';
+import { MAIN_MENU, MODULES, registryModule } from './module-registry';
 
 describe('module registry', () => {
-  it('has Money, Documents, Tasks, Home, People, Inbox, Calendar and Journal active', () => {
-    expect(MODULES.map((module) => [module.name, module.status])).toEqual([
-      ['Money', 'active'],
-      ['Documents', 'active'],
-      ['Tasks', 'active'],
-      ['Home', 'active'],
-      ['People', 'active'],
-      ['Inbox', 'active'],
-      ['Calendar', 'active'],
-      ['Journal', 'active'],
+  it('has Money, Documents, Tasks, Home, People, Inbox, Calendar and Journal at their routes', () => {
+    expect(MODULES.map((module) => [module.name, module.route])).toEqual([
+      ['Money', '/money'],
+      ['Documents', '/documents'],
+      ['Tasks', '/tasks'],
+      ['Home', '/home'],
+      ['People', '/people'],
+      ['Inbox', '/inbox'],
+      ['Calendar', '/calendar'],
+      ['Journal', '/journal'],
     ]);
   });
 
@@ -23,26 +23,9 @@ describe('module registry', () => {
     for (const route of routes) expect(route).toMatch(/^\/[a-z-]+$/);
   });
 
-  it('opens Money, Documents, Tasks, Home, People, Inbox, Calendar and Journal at their routes', () => {
-    expect(activeModules().map((module) => module.route)).toEqual([
-      '/money',
-      '/documents',
-      '/tasks',
-      '/home',
-      '/people',
-      '/inbox',
-      '/calendar',
-      '/journal',
-    ]);
-  });
-
-  it('lists only the active modules', () => {
-    const modules: AppModule[] = [
-      { id: 'a', name: 'A', description: '', icon: 'note', route: '/a', status: 'coming-soon' },
-      { id: 'b', name: 'B', description: '', icon: 'note', route: '/b', status: 'active' },
-    ];
-
-    expect(activeModules(modules).map((module) => module.id)).toEqual(['b']);
+  it('finds a module by its server name', () => {
+    expect(registryModule('Money')?.route).toBe('/money');
+    expect(registryModule('System')).toBeUndefined();
   });
 
   it('has the main menu of D11, with Capture as the centre action', () => {

@@ -1,16 +1,5 @@
-import {
-  anyMonthFinished,
-  finishedMonths,
-  monthIndex,
-  monthLabel,
-} from '../../shared/utils/months';
-import { BudgetOutputDto } from '../../core/models/outputs/budget-output-dto';
+import { anyMonthFinished, finishedMonths, monthIndex } from '../../shared/utils/months';
 import { CategorizedReportOutputDto } from '../../core/models/outputs/categorized-report-output-dto';
-import {
-  CashFlowMonthDto,
-  CashFlowReportOutputDto,
-} from '../../core/models/outputs/cash-flow-report-output-dto';
-import { NetWorthMonthDto } from '../../core/models/outputs/net-worth-output-dto';
 
 export interface CategoryShare {
   category: string;
@@ -45,22 +34,6 @@ export function categoryLink(categoryId: string, month?: string): Record<string,
     params['interval'] = 'Week';
   }
   return params;
-}
-
-export function spentThisMonth(currentMonth: CategorizedReportOutputDto): number {
-  return currentMonth.monthlyData[0]?.total ?? 0;
-}
-
-/**
- * The part of last month that the API compares this month with: day 1 up to today's day of the month, or the
- * whole month when it is shorter. "Aug 1–5" on September 5th, "Feb 1–28" on March 30th.
- */
-export function previousMonthToDateLabel(now: Date): string {
-  const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const daysInPrevious = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-  const lastDay = Math.min(now.getDate(), daysInPrevious);
-  const month = previous.toLocaleString('en-US', { month: 'short' });
-  return lastDay === 1 ? `${month} 1` : `${month} 1–${lastDay}`;
 }
 
 /** What the monthly average is taken over, in the same terms as {@link finishedMonths}. */
@@ -138,32 +111,4 @@ export function categoryAverages(year: CategorizedReportOutputDto, now: Date): C
     })
     .filter((row) => row.average > 0 || row.thisMonth > 0)
     .sort((a, b) => b.average - a.average || b.thisMonth - a.thisMonth);
-}
-
-export function budgetsOverLimit(budgets: BudgetOutputDto[]): number {
-  return budgets.filter((budget) => budget.percentageUsed >= 100).length;
-}
-
-/** This month's income, spending and what was left over; null before anything is recorded this month. */
-export function leftOverThisMonth(
-  report: CashFlowReportOutputDto,
-  today: Date,
-): CashFlowMonthDto | null {
-  return report.months.find((m) => m.month === monthLabel(today)) ?? null;
-}
-
-/** What a usual month (its average) has cost by today, spread evenly over its days. */
-export function usualByNow(monthlyAverage: number, today: Date): number {
-  const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  return (monthlyAverage * today.getDate()) / days;
-}
-
-/**
- * How net worth moved since the end of last month; null when that month isn't known, or was known for fewer
- * accounts than today (an account's history starting later would read as a jump).
- */
-export function netWorthChange(months: NetWorthMonthDto[]): number | null {
-  if (months.length < 2) return null;
-  const [before, now] = months.slice(-2);
-  return before.accountsCounted < now.accountsCounted ? null : now.netWorth - before.netWorth;
 }
