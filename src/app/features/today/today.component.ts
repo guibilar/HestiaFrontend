@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { AlertDismissals } from '../../core/alerts/alert-dismissals.service';
 import { InboxRepository } from '../../core/api/inbox-repository';
 import { TaskRepository } from '../../core/api/task-repository';
 import { TodayRepository } from '../../core/api/today-repository';
@@ -302,6 +303,7 @@ export function splitLink(link: string | null): {
 export class TodayComponent {
   private readonly todayRepository = inject(TodayRepository);
   private readonly inbox = inject(InboxRepository);
+  private readonly dismissals = inject(AlertDismissals);
   private readonly tasks = inject(TaskRepository);
   private readonly toasts = inject(ToastService);
   readonly canWrite = inject(AuthService).canWrite;
@@ -373,7 +375,9 @@ export class TodayComponent {
 
   /** All "Needs attention" items, most pressing first (the server's order). */
   readonly attention = computed(() =>
-    (this.today()?.cards ?? []).filter((card) => card.type === 'Attention'),
+    this.dismissals.visible(
+      (this.today()?.cards ?? []).filter((card) => card.type === 'Attention'),
+    ),
   );
 
   /** The bell's label (T69): how many items need attention. */

@@ -28,11 +28,11 @@ export interface ChartTheme {
    * The colours the charts pick themselves (the user's categories bring their own): the first slots of the
    * categorical palette, stepped for each mode and checked against its surface.
    */
-  series: { blue: string; orange: string; aqua: string; magenta: string };
+  series: { blue: string; orange: string; aqua: string; magenta: string; ochre: string };
 }
 
 export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
-  // Hearth: warm inks on cream; the series are slate blue, terracotta, sage and plum.
+  // Hearth: warm inks on cream; the series are slate blue, terracotta, sage, plum and ochre.
   light: {
     text: '#5b524a',
     muted: '#7a6f64',
@@ -41,7 +41,13 @@ export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
     axis: '#d9cdbd',
     surface: '#fffdf9',
     tooltip: '#fffdf9',
-    series: { blue: '#3f6f8f', orange: '#c2643c', aqua: '#5f8f5a', magenta: '#a35d84' },
+    series: {
+      blue: '#3f6f8f',
+      orange: '#c2643c',
+      aqua: '#5f8f5a',
+      magenta: '#a35d84',
+      ochre: '#b08a2e',
+    },
   },
   dark: {
     text: '#d8cfc4',
@@ -51,7 +57,13 @@ export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
     axis: '#4a4239',
     surface: '#26211d',
     tooltip: '#312b26',
-    series: { blue: '#6f9cbc', orange: '#e0805a', aqua: '#86b37f', magenta: '#c987ab' },
+    series: {
+      blue: '#6f9cbc',
+      orange: '#e0805a',
+      aqua: '#86b37f',
+      magenta: '#c987ab',
+      ochre: '#b8923a',
+    },
   },
 };
 
@@ -69,6 +81,7 @@ export function cashFlowColors(theme: ChartTheme) {
     income: theme.series.aqua,
     spending: theme.series.orange,
     net: theme.series.blue,
+    invested: theme.series.ochre,
     savings: theme.series.magenta,
   };
 }

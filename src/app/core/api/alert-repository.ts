@@ -24,6 +24,16 @@ export class AlertRepository {
     return this.http.get<AlertListDto>(this.url, { params });
   }
 
+  /** Dismisses an alert: no list and no push shows it until there is news about it. */
+  dismiss(alertId: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/${alertId}/dismiss`, null);
+  }
+
+  /** Takes a dismissal back. */
+  restore(alertId: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${alertId}/dismiss`);
+  }
+
   /**
    * Sends one test push notification through the server's ntfy topic. 400 when push is off on the server, or when
    * ntfy refused it (the reason is in the problem details).

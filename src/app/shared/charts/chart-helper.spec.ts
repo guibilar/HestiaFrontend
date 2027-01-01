@@ -108,8 +108,22 @@ describe('ChartHelper', () => {
 describe('cash-flow chart', () => {
   const cashFlow: CashFlowReportOutputDto = {
     months: [
-      { month: 'Aug 2026', income: 5000, spending: 3200, net: 1800, savingsChange: 1000 },
-      { month: 'Sep 2026', income: 2500, spending: 3000, net: -500, savingsChange: -200 },
+      {
+        month: 'Aug 2026',
+        income: 5000,
+        spending: 3200,
+        net: 1800,
+        savingsChange: 1000,
+        invested: 300,
+      },
+      {
+        month: 'Sep 2026',
+        income: 2500,
+        spending: 3000,
+        net: -500,
+        savingsChange: -200,
+        invested: 0,
+      },
     ],
     averageMonthlyIncome: 5000,
     averageMonthlySpending: 3200,
@@ -127,15 +141,16 @@ describe('cash-flow chart', () => {
       ['Income', [5000, 2500]],
       ['Spending', [3200, 3000]],
       ['Left over', [1800, -500]],
+      ['Invested', [300, 0]],
       ['Savings change', [1000, -200]],
     ]);
     expect(chartOptions?.scales?.['x']?.stacked).toBeUndefined();
   });
 
-  it('leaves the savings change out when no savings account changed', () => {
+  it('leaves the savings change and the investments out when nothing moved there', () => {
     const { chartData } = ChartHelper.generateCashFlowChartConfiguration({
       ...cashFlow,
-      months: cashFlow.months.map((month) => ({ ...month, savingsChange: 0 })),
+      months: cashFlow.months.map((month) => ({ ...month, savingsChange: 0, invested: 0 })),
     });
 
     expect(chartData.datasets.map((d) => d.label)).toEqual(['Income', 'Spending', 'Left over']);
@@ -233,17 +248,19 @@ describe('chart style', () => {
   });
 
   it('gives the income and spending bars validated colours for the mode, in a fixed order', () => {
-    // Hearth: sage, terracotta, slate blue and plum; each at least 3:1 against its surface.
+    // Hearth: sage, terracotta, slate blue, ochre and plum; each at least 3:1 against its surface.
     expect(cashFlowColors(CHART_THEMES.light)).toEqual({
       income: '#5f8f5a',
       spending: '#c2643c',
       net: '#3f6f8f',
+      invested: '#b08a2e',
       savings: '#a35d84',
     });
     expect(cashFlowColors(CHART_THEMES.dark)).toEqual({
       income: '#86b37f',
       spending: '#e0805a',
       net: '#6f9cbc',
+      invested: '#b8923a',
       savings: '#c987ab',
     });
   });

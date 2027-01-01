@@ -13,12 +13,33 @@ export interface paths {
     };
     /**
      * The open "Needs attention" items of all modules.
-     * @description Most severe first, then newest first; order=module gives the Today order (module order, then the order of each module's rules, T74). Each alert has the fields of a Today attention card, and raisedAt. The host checks the rules in the background; refresh=true checks them first (at most Alerts:RefreshWait).
+     * @description Most severe first, then newest first; order=module gives the Today order (module order, then the order of each module's rules, T74). Each alert has the fields of a Today attention card, and raisedAt. The host checks the rules in the background; refresh=true checks them first (at most Alerts:RefreshWait). A dismissed alert is not in the list.
      */
     get: operations['GetAlerts'];
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/alerts/{alertId}/dismiss': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Dismisses one alert (its alertId): Today, the alert list, and the push leave it out.
+     * @description It comes back as a new alert when there is news: it is more severe, it counts more things, it is about another day, or its condition ended and started again. To dismiss it twice changes nothing. 404 for an unknown id.
+     */
+    post: operations['DismissAlert'];
+    /** Takes a dismissal back: the alert shows again while its condition holds. 404 for an unknown id. */
+    delete: operations['RestoreAlert'];
     options?: never;
     head?: never;
     patch?: never;
@@ -940,7 +961,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Income, spending, what was left over and how the savings accounts changed, per month of the current year. */
+    /** Income, spending, what was left over and what went to savings and investments, per month of the current year. */
     get: operations['GetCashFlowReport'];
     put?: never;
     post?: never;
@@ -2684,6 +2705,8 @@ export interface components {
       net?: number | string;
       /** Format: double */
       savingsChange?: number | string;
+      /** Format: double */
+      invested?: number | string;
     };
     CashFlowReport: {
       months?: components['schemas']['CashFlowMonth'][];
@@ -2695,6 +2718,8 @@ export interface components {
       averageMonthlyNet?: number | string;
       /** Format: double */
       averageMonthlySavingsChange?: number | string;
+      /** Format: double */
+      averageMonthlyInvested?: number | string;
       /** Format: int32 */
       averagedMonths?: number | string;
       averagesIncludeCurrentMonth?: boolean;
@@ -4211,6 +4236,8 @@ export interface components {
       severity: components['schemas']['TodaySeverity'];
       trend: null | components['schemas']['TodayTrend'];
       link: null | string;
+      /** Format: uuid */
+      alertId?: null | string;
     };
     /** @enum {unknown} */
     TodayCardType: 'Tile' | 'Attention';
@@ -4546,6 +4573,46 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AlertList'];
         };
+      };
+    };
+  };
+  DismissAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RestoreAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

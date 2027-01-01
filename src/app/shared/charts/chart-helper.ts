@@ -21,6 +21,11 @@ import {
 
 const AVERAGE_ANNOTATION_ID = 'avgLine';
 
+/** Whether money went into or out of investments in any month. An older server does not say. */
+export function hasInvested(report: CashFlowReportOutputDto): boolean {
+  return report.months.some((month) => (month.invested ?? 0) !== 0);
+}
+
 /** Whether the savings accounts changed in any month: nothing recorded on one is not the same as nothing saved. */
 export function hasSavingsChange(report: CashFlowReportOutputDto): boolean {
   return report.months.some((month) => month.savingsChange !== 0);
@@ -277,8 +282,8 @@ export class ChartHelper {
   }
 
   /**
-   * Income, spending and what was left over side by side per month, plus how the savings accounts changed when
-   * any month has that (without savings accounts it would be a row of empty bars).
+   * Income, spending and what was left over side by side per month, plus what was invested and how the savings
+   * accounts changed when any month has that (else it would be a row of empty bars).
    */
   static generateCashFlowChartConfiguration(
     report: CashFlowReportOutputDto,
@@ -313,6 +318,14 @@ export class ChartHelper {
         },
       ],
     };
+    if (hasInvested(report)) {
+      chartData.datasets.push({
+        label: 'Invested',
+        data: months.map((month) => month.invested ?? 0),
+        backgroundColor: colors.invested,
+        ...marks,
+      });
+    }
     if (hasSavingsChange(report)) {
       chartData.datasets.push({
         label: 'Savings change',

@@ -30,6 +30,13 @@ describe('AlertRepository', () => {
     req.flush({ checkedAt: null, modules: [], alerts: [] });
   });
 
+  it('dismisses an alert, and takes it back', () => {
+    repository.dismiss('a1').subscribe();
+    repository.restore('a1').subscribe();
+    const [dismiss, restore] = http.match('/api/alerts/a1/dismiss');
+    expect([dismiss.request.method, restore.request.method]).toEqual(['POST', 'DELETE']);
+  });
+
   it('sends a test push notification', () => {
     repository.sendTestPush().subscribe();
     const req = http.expectOne('/api/alerts/push/test');
