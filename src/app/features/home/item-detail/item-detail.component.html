@@ -66,6 +66,15 @@
           @if (editing() && form(); as form) {
             <form novalidate (submit)="$event.preventDefault(); save(it)">
               <app-item-fields [form]="form" [rooms]="rooms()" />
+              @if (conflict()) {
+                <app-edit-conflict
+                  class="d-block mt-3"
+                  what="item"
+                  [busy]="busy()"
+                  (keepMine)="save(it, true)"
+                  (discardMine)="discardMine()"
+                />
+              }
               <div class="d-flex justify-content-end gap-2 mt-3">
                 <button type="button" class="btn btn-outline-secondary" (click)="cancelEdit()">
                   Cancel

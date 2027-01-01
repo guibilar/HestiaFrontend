@@ -4116,6 +4116,10 @@ export interface components {
     };
     SaveJournalEntryRequest: {
       text: null | string;
+      /** Format: date-time */
+      basedOn?: null | string;
+      /** @default false */
+      isNew: boolean;
     };
     SearchDto: {
       query: string;
@@ -4663,6 +4667,8 @@ export interface components {
       /** Format: date */
       expiresOn: null | string;
       notes: null | string;
+      /** Format: date-time */
+      basedOn?: null | string;
     };
     UpdateItemRequest: {
       name: null | string;
@@ -4684,6 +4690,8 @@ export interface components {
       warrantyUntil?: null | string;
       notes?: null | string;
       tags?: null | string[];
+      /** Format: date-time */
+      basedOn?: null | string;
     };
     UpdatePersonRequest: {
       name: null | string;
@@ -4696,6 +4704,8 @@ export interface components {
       notes?: null | string;
       /** Format: int32 */
       contactEveryDays?: null | number | string;
+      /** Format: date-time */
+      basedOn?: null | string;
     };
     UpdateRoomRequest: {
       name: null | string;

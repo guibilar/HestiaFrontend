@@ -25,6 +25,8 @@ export interface ItemDetailsInputDto {
   warrantyUntil: string | null;
   notes: string | null;
   tags: string[];
+  /** The `updatedAt` of the version that was edited: 409 when it changed since then. Without it: no check. */
+  basedOn?: string | null;
 }
 
 /** A new link of an item: `Documents.Document`, `Money.Transaction`, or `Tasks.Task`, with the id of the thing. */

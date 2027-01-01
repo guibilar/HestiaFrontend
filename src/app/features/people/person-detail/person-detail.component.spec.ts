@@ -281,6 +281,27 @@ describe('PersonDetailComponent', () => {
     expect(root().querySelector<HTMLInputElement>('#gift-g1')!.disabled).toBe(true);
   });
 
+  it('keeps the form when the person was changed somewhere else', async () => {
+    await start();
+    await open();
+    button('Edit').click();
+    await settle();
+    button('Save').click();
+    const url = `/api/people/${PERSON_ID}`;
+    const refused = http.expectOne({ method: 'PUT', url });
+    expect(refused.request.body.basedOn).toBe(testPerson().person.updatedAt);
+    refused.flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(root().querySelector('app-edit-conflict')!.textContent).toContain('The person was');
+
+    button('Save mine anyway').click();
+    const forced = http.expectOne({ method: 'PUT', url });
+    expect(forced.request.body.basedOn).toBeNull();
+    forced.flush(testPerson());
+    await reload();
+    expect(root().querySelector('app-edit-conflict')).toBeNull();
+  });
+
   it('says when the person does not exist', async () => {
     await start();
     await harness.navigateByUrl(`/people/${PERSON_ID}`, PersonDetailComponent);

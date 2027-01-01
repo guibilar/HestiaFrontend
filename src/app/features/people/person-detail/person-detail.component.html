@@ -48,6 +48,15 @@
       <div class="card-body">
         <form novalidate (submit)="$event.preventDefault(); saveEdit(p)">
           <app-person-fields [form]="editForm" />
+          @if (conflict()) {
+            <app-edit-conflict
+              class="d-block mt-3"
+              what="person"
+              [busy]="busy()"
+              (keepMine)="saveEdit(p, true)"
+              (discardMine)="discardMine()"
+            />
+          }
           <div class="d-flex justify-content-end gap-2 mt-3">
             <button type="button" class="btn btn-outline-secondary" (click)="editing.set(false)">
               Cancel

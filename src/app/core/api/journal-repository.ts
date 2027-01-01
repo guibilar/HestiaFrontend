@@ -50,9 +50,14 @@ export class JournalRepository {
     return this.http.get<JournalEntryDto>(`${this.baseUrl}/entries/${day}`);
   }
 
-  /** Writes the whole text of a day (a new entry, or a new text). */
-  save(day: string, text: string): Observable<JournalEntryDto> {
-    return this.http.put<JournalEntryDto>(`${this.baseUrl}/entries/${day}`, { text });
+  /**
+   * Writes the whole text of a day (a new entry, or a new text). `from`: the entry that the person started from (null:
+   * the day had none); the server answers 409 when it changed since then. Undefined: no check.
+   */
+  save(day: string, text: string, from?: JournalEntryDto | null): Observable<JournalEntryDto> {
+    const check =
+      from === undefined ? {} : from === null ? { isNew: true } : { basedOn: from.updatedAt };
+    return this.http.put<JournalEntryDto>(`${this.baseUrl}/entries/${day}`, { text, ...check });
   }
 
   delete(day: string): Observable<void> {

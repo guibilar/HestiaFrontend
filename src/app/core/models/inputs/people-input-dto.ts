@@ -11,6 +11,8 @@ export interface PersonDetailsInputDto {
   phone: string | null;
   notes: string | null;
   contactEveryDays: number | null;
+  /** The `updatedAt` of the version that was edited: 409 when it changed since then. Without it: no check. */
+  basedOn?: string | null;
 }
 
 export interface PersonLinkInputDto {

@@ -130,7 +130,11 @@ export class RoomPageComponent {
       .get(item.id)
       .pipe(
         switchMap((full) =>
-          this.repository.update(full.id, { ...itemDetailsOf(createItemForm(full)), roomId }),
+          this.repository.update(full.id, {
+            ...itemDetailsOf(createItemForm(full)),
+            roomId,
+            basedOn: full.updatedAt,
+          }),
         ),
       )
       .subscribe({

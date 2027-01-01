@@ -20,7 +20,7 @@ import {
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatCurrency, formatDay } from '../../../shared/utils/format';
-import { validationDetail } from '../../../shared/utils/problem-detail';
+import { conflictDetail, validationDetail } from '../../../shared/utils/problem-detail';
 import { HOME_LIMITS } from '../../home/home';
 
 /** True when the suggestions have something to offer. */
@@ -272,6 +272,7 @@ export class DocumentSuggestionsComponent {
         issuedOn: doc.issuedOn,
         expiresOn: change.expiresOn ?? doc.expiresOn,
         notes: doc.notes,
+        basedOn: doc.updatedAt,
       })
       .subscribe({
         next: () => {
@@ -281,7 +282,9 @@ export class DocumentSuggestionsComponent {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.toasts.error(validationDetail(error, 'Could not change the document.'));
+          this.toasts.error(
+            conflictDetail(error, validationDetail(error, 'Could not change the document.')),
+          );
         },
       });
   }
