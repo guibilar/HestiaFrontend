@@ -1,16 +1,12 @@
 import {
   averageCaption,
-  budgetsOverLimit,
   categoryAverages,
   categoryLink,
   categoryShares,
   percentChange,
-  previousMonthToDateLabel,
-  spentThisMonth,
 } from './dashboard-stats';
 import { finishedMonths, monthIndex } from '../../shared/utils/months';
 import { CategorizedReportOutputDto } from '../../core/models/outputs/categorized-report-output-dto';
-import { BudgetOutputDto } from '../../core/models/outputs/budget-output-dto';
 import { categoryRefs } from '../../testing/test-categories';
 
 function report(
@@ -28,24 +24,6 @@ function report(
 }
 
 describe('dashboard stats', () => {
-  it('reads this month total, or 0 without data', () => {
-    expect(spentThisMonth(report([{ month: 'Sep 2026', values: { Dining: 10, Rent: 90 } }]))).toBe(
-      100,
-    );
-    expect(spentThisMonth(report([]))).toBe(0);
-  });
-
-  it('names the part of last month that this month is compared with', () => {
-    expect(previousMonthToDateLabel(new Date(2026, 8, 5))).toBe('Aug 1–5');
-    expect(previousMonthToDateLabel(new Date(2026, 8, 1))).toBe('Aug 1');
-    // February is shorter: on March 30th it is all of it.
-    expect(previousMonthToDateLabel(new Date(2026, 2, 30))).toBe('Feb 1–28');
-    // Across the year boundary.
-    expect(previousMonthToDateLabel(new Date(2027, 0, 12))).toBe('Dec 1–12');
-    // Late on the last day of September is still September here, whatever the date is in UTC.
-    expect(previousMonthToDateLabel(new Date(2026, 8, 30, 23, 30))).toBe('Aug 1–30');
-  });
-
   it('reads report month labels', () => {
     expect(monthIndex('Sep 2026')).toBe(2026 * 12 + 8);
     expect(monthIndex('Jan 2027')! - monthIndex('Dec 2026')!).toBe(1);
@@ -150,12 +128,6 @@ describe('dashboard stats', () => {
       thisMonth: 30,
       change: null,
     });
-  });
-
-  it('counts budgets at or over their limit', () => {
-    const budgets = [50, 100, 130].map((percentageUsed) => ({ percentageUsed }) as BudgetOutputDto);
-
-    expect(budgetsOverLimit(budgets)).toBe(2);
   });
 
   it('links to a category over time, or to one month of it week by week', () => {

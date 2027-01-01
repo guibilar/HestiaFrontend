@@ -9,35 +9,6 @@ export type RecurringCadence = 'Weekly' | 'Biweekly' | 'Monthly' | 'Quarterly' |
 /** Active: on schedule. Late: past due, not by a whole period yet. Stopped: no charge for over a period. */
 export type RecurringStatus = 'Active' | 'Late' | 'Stopped';
 
-/** A payment that comes again and again (a subscription, a bill, rent), found in the spending. */
-export interface RecurringPaymentDto {
-  /** The merchant: its rule's keyword, or the start of its description. */
-  name: string;
-  cadence: RecurringCadence;
-  status: RecurringStatus;
-  /** The latest charge for a fixed price, the average of the last three when it varies. */
-  amount: number;
-  variableAmount: boolean;
-  firstDate: string;
-  lastDate: string;
-  lastAmount: number;
-  nextDate: string;
-  count: number;
-  monthlyCost: number;
-  yearlyCost: number;
-  category: CategoryReference | null;
-  /** A fixed price that changed with the latest charge. */
-  priceChange: { from: number; to: number; since: string } | null;
-}
-
-export interface RecurringReportDto {
-  /** Active and late ones by monthly cost, then stopped ones, latest first. */
-  payments: RecurringPaymentDto[];
-  /** Of the active and late ones. */
-  monthlyTotal: number;
-  yearlyTotal: number;
-}
-
 export interface UpcomingChargeDto {
   name: string;
   amount: number;

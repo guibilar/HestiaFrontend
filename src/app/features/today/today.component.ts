@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, UrlTree } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { InboxRepository } from '../../core/api/inbox-repository';
 import { TaskRepository } from '../../core/api/task-repository';
@@ -10,7 +10,6 @@ import {
   TodayCard,
   TodayMemoryDto,
   TodayModuleStatus,
-  TodaySeverity,
 } from '../../core/models/outputs/today-output-dto';
 import { CalendarItem } from '../../core/models/outputs/calendar-output-dto';
 import { ToastService } from '../../shared/ui/toast/toast.service';
@@ -18,14 +17,13 @@ import { validationDetail } from '../../shared/utils/problem-detail';
 import { formatDay } from '../../shared/utils/format';
 import { isoDay } from '../../shared/utils/date-presets';
 import { accentOf, itemIcon, shortDay, timeOf } from '../calendar/calendar';
-import { AppModule, MODULES } from '../../core/modules/module-registry';
+import { registryModule } from '../../core/modules/module-registry';
 import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
 import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
-import { StatCardComponent, StatTone } from '../../shared/ui/stat-card/stat-card.component';
 import { keptValueOf } from '../../shared/utils/resource-value';
 import { AuthService } from '../../core/auth/auth.service';
-import { fillTodayText, formatTodayValue } from './today-text';
+import { TodayTileComponent } from './today-tile/today-tile.component';
 import { AttentionListComponent } from './attention-list/attention-list.component';
 
 /** One module on Today, with its tiles. */
@@ -33,7 +31,7 @@ interface ModuleSection {
   /** The registry id ("money"), or the server name in lower case for a module the registry does not know. */
   id: string;
   name: string;
-  /** The module home, when the registry has the module and it is active. */
+  /** The module home, when the registry has the module. */
   route: string | null;
   /** The module's icon, beside its name. */
   icon: IconName;
@@ -43,22 +41,6 @@ interface ModuleSection {
 
 /** The module of the server's own alerts (T80): no tiles, and last on Today. */
 const SYSTEM_MODULE = 'system';
-
-/** Tile icons by card kind. A kind not in the list gets the module icon. */
-const TILE_ICONS: Record<string, IconName> = {
-  spent: 'calendar',
-  'left-over': 'wallet',
-  'net-worth': 'trending-up',
-  budgets: 'budgets',
-  gics: 'bank',
-};
-
-const TONES: Record<TodaySeverity, StatTone> = {
-  Neutral: 'neutral',
-  Good: 'good',
-  Warning: 'warning',
-  Bad: 'bad',
-};
 
 /** A Today agenda item as a Calendar item, for the Calendar's helpers (icons, colours, times). */
 function asCalendarItem(item: TodayAgendaItem): CalendarItem {
@@ -89,7 +71,7 @@ export function splitLink(link: string | null): {
     ErrorStateComponent,
     IconComponent,
     SkeletonComponent,
-    StatCardComponent,
+    TodayTileComponent,
   ],
   templateUrl: './today.component.html',
   styles: `
@@ -314,18 +296,6 @@ export function splitLink(link: string | null): {
       right: -0.4rem;
       font-size: 0.65rem;
     }
-    .placeholder-card {
-      border-style: dashed;
-      background: transparent;
-    }
-
-    .module-icon {
-      display: inline-flex;
-      padding: 0.625rem;
-      border-radius: var(--bs-border-radius-lg);
-      background: var(--bs-secondary-bg);
-      color: var(--bs-secondary-color);
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -335,7 +305,6 @@ export class TodayComponent {
   private readonly tasks = inject(TaskRepository);
   private readonly toasts = inject(ToastService);
   readonly canWrite = inject(AuthService).canWrite;
-  private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   /** A statement or a transaction added from Capture loads the cards again. */
   private readonly dataChanges = inject(DataChangesService);
@@ -394,7 +363,7 @@ export class TodayComponent {
       return {
         id: known?.id ?? name.toLowerCase(),
         name: known?.name ?? name,
-        route: known?.status === 'active' ? known.route : null,
+        route: known?.route ?? null,
         icon: known?.icon ?? 'layout-grid',
         status: today.modules.find((m) => m.module === name)?.status ?? 'Complete',
         tiles: today.cards.filter((card) => card.module === name && card.type === 'Tile'),
@@ -422,12 +391,6 @@ export class TodayComponent {
     heading.setAttribute('tabindex', '-1');
     heading.focus({ preventScroll: true });
   }
-
-  /** Registry modules that are still to come and that the server has no cards for. */
-  readonly comingSoon = computed(() => {
-    const served = new Set(this.allSections().map((section) => section.id));
-    return MODULES.filter((module) => module.status === 'coming-soon' && !served.has(module.id));
-  });
 
   refresh(): void {
     this.refreshes.update((n) => n + 1);
@@ -556,43 +519,6 @@ export class TodayComponent {
     const ago = memory.yearsAgo === 1 ? '1 year ago' : `${memory.yearsAgo} years ago`;
     return `${ago} · ${formatDay(memory.day)}`;
   }
-
-  /** The big value of a tile; "—" when the server does not know it. */
-  valueText(card: TodayCard): string {
-    return card.value ? formatTodayValue(card.value) : '—';
-  }
-
-  /** The tile hint or the attention sentence, with its values filled in. */
-  text(card: TodayCard): string {
-    return fillTodayText(card.text, card.values);
-  }
-
-  tone(card: TodayCard): StatTone {
-    return TONES[card.severity] ?? 'neutral';
-  }
-
-  trendIcon(card: TodayCard): IconName | null {
-    return card.trend === 'Up' ? 'trending-up' : card.trend === 'Down' ? 'trending-down' : null;
-  }
-
-  tileIcon(card: TodayCard): IconName {
-    return TILE_ICONS[card.kind] ?? registryModule(card.module)?.icon ?? 'dashboard';
-  }
-
-  /**
-   * The card link as a route of this app, with its query string and fragment. Only a path in this app ("/money/…")
-   * becomes a link; anything else gives none.
-   */
-  linkOf(card: TodayCard): UrlTree | null {
-    const link = card.link;
-    if (!link || !link.startsWith('/') || link.startsWith('//')) return null;
-    return this.router.parseUrl(link);
-  }
-}
-
-function registryModule(serverName: string): AppModule | undefined {
-  const id = serverName.toLowerCase();
-  return MODULES.find((module) => module.id === id);
 }
 
 /** The part of the day, as people greet each other. */

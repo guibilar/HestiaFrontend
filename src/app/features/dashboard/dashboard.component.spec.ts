@@ -3,19 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { By } from '@angular/platform-browser';
 import { DashboardComponent } from './dashboard.component';
-import { FinanceTilesComponent } from './finance-tiles/finance-tiles.component';
 import { CategorizedReportOutputDto } from '../../core/models/outputs/categorized-report-output-dto';
 import { CashFlowReportOutputDto } from '../../core/models/outputs/cash-flow-report-output-dto';
 import { categoryRefs } from '../../testing/test-categories';
 import { SpendingForecastDto } from '../../core/models/outputs/insights-output-dto';
-import { NetWorthReportDto } from '../../core/models/outputs/net-worth-output-dto';
-import { GicLadderReport } from '../../core/models/outputs/gic-output-dto';
-import { gic } from '../investments/gic.fixture';
-import { GicStatus } from '../../core/models/enums/gic';
 import { AccountOutputDto } from '../../core/models/outputs/account-output-dto';
 import { AlertDto, AlertListDto } from '../../core/models/outputs/alert-output-dto';
+import { TodayDto } from '../../core/models/outputs/today-output-dto';
 import { DataChangesService } from '../../core/data/data-changes.service';
 import { AccountType } from '../../core/models/enums/account-type';
 import { StatementFormat } from '../../core/models/enums/statement-format';
@@ -32,41 +27,8 @@ const emptyPage = {
   hasNextPage: false,
 };
 
-const EMPTY_NET_WORTH: NetWorthReportDto = {
-  assets: 0,
-  liabilities: 0,
-  netWorth: 0,
-  accounts: [],
-  months: [],
-};
-
-/** No GIC: the dashboard shows no GICs tile. */
-const EMPTY_LADDER = { count: 0, totalValue: 0, nextMaturity: null, rungs: [], years: [] };
-
-const TEST_NET_WORTH: NetWorthReportDto = {
-  assets: 16000,
-  liabilities: 1000,
-  netWorth: 15000,
-  accounts: [],
-  months: [
-    {
-      month: 'Aug 2026',
-      date: '2026-08-31',
-      assets: 15200,
-      liabilities: 700,
-      netWorth: 14500,
-      accountsCounted: 2,
-    },
-    {
-      month: 'Sep 2026',
-      date: '2026-09-05',
-      assets: 16000,
-      liabilities: 1000,
-      netWorth: 15000,
-      accountsCounted: 2,
-    },
-  ],
-};
+/** The Money tiles have their own tests (finance-tiles.component.spec.ts). */
+const TODAY: TodayDto = { date: '2026-09-05', generatedAt: '', modules: [], cards: [] };
 
 const NO_ALERTS: AlertListDto = {
   checkedAt: '2026-09-05T11:00:00Z',
@@ -152,8 +114,7 @@ describe('DashboardComponent', () => {
     // Answered in load(); a test that loads the reports itself leaves these to here.
     http.match('/api/Reports/forecast').forEach((r) => r.flush(EMPTY_FORECAST));
     http.match((r) => r.url === '/api/alerts').forEach((r) => r.flush(NO_ALERTS));
-    http.match('/api/Reports/net-worth').forEach((r) => r.flush(EMPTY_NET_WORTH));
-    http.match('/api/Reports/gic-ladder').forEach((r) => r.flush(EMPTY_LADDER));
+    http.match((r) => r.url === '/api/today').forEach((r) => r.flush(TODAY));
     http.match('/api/Accounts').forEach((r) => r.flush([]));
     http.verify();
     vi.useRealTimers();
@@ -165,104 +126,37 @@ describe('DashboardComponent', () => {
     forecast: SpendingForecastDto = EMPTY_FORECAST,
     alertList: AlertListDto = NO_ALERTS,
     extra: {
-      netWorth?: NetWorthReportDto;
-      gicLadder?: Partial<GicLadderReport>;
       accounts?: AccountOutputDto[];
-      year?: CategorizedReportOutputDto;
     } = {},
   ): Promise<{
     dashboard: DashboardComponent;
-    tiles: FinanceTilesComponent;
     root: HTMLElement;
     fixture: ReturnType<typeof TestBed.createComponent<DashboardComponent>>;
   }> {
     const fixture = TestBed.createComponent(DashboardComponent);
     TestBed.tick();
-    // The year report would say August cost far more in total; the hint must not use it.
-    http.expectOne('/api/Reports/monthly-categorized-graph').flush(
-      extra.year ?? {
-        categories: categoryRefs('Dining'),
-        averageMonthlyTotal: 2000,
-        monthlyData: [{ month: 'Aug 2026', total: 2000, categoryValues: { Dining: 2000 } }],
-      },
-    );
+    http.expectOne('/api/Reports/monthly-categorized-graph').flush({
+      categories: categoryRefs('Dining'),
+      averageMonthlyTotal: 2000,
+      monthlyData: [{ month: 'Aug 2026', total: 2000, categoryValues: { Dining: 2000 } }],
+    });
     http.expectOne('/api/Reports/current-month-categorized-graph').flush(month);
     http.expectOne('/api/Reports/cash-flow').flush(cashFlow);
     http.expectOne('/api/Budget/Filter').flush(emptyPage);
     http.expectOne('/api/Transaction/Filter').flush(emptyPage);
     http.expectOne('/api/Reports/forecast').flush(forecast);
-    http.expectOne('/api/Reports/net-worth').flush(extra.netWorth ?? EMPTY_NET_WORTH);
-    http.expectOne('/api/Reports/gic-ladder').flush({ ...EMPTY_LADDER, ...extra.gicLadder });
+    // The headline tiles: the first load can use the short cache of the server.
+    http.expectOne('/api/today').flush(TODAY);
     http.expectOne('/api/Accounts').flush(extra.accounts ?? []);
     // The first load uses the alerts that the server keeps.
     http.expectOne('/api/alerts?order=module').flush(alertList);
     await fixture.whenStable();
     return {
       dashboard: fixture.componentInstance,
-      // The headline tiles, shared with Today.
-      tiles: fixture.debugElement.query(By.directive(FinanceTilesComponent))
-        .componentInstance as FinanceTilesComponent,
       root: fixture.nativeElement as HTMLElement,
       fixture,
     };
   }
-
-  it('compares this month so far with last month up to the same day', async () => {
-    const { tiles } = await load(currentMonth(300, 250));
-
-    expect(tiles.spentHint()).toEqual({ text: '20% more than Aug 1–5', tone: 'bad', up: true });
-  });
-
-  it('calls a change within 1% of last month so far about the same, not 0% less', async () => {
-    const { tiles } = await load(currentMonth(299, 300));
-
-    expect(tiles.spentHint()).toEqual({
-      text: 'about the same as Aug 1–5',
-      tone: 'neutral',
-      up: false,
-    });
-  });
-
-  it('puts this month against a usual one, the average of the finished months', async () => {
-    const { tiles } = await load(currentMonth(300, 250));
-
-    // September 5th: a usual $2,000 month has cost 5/30 of it, $333.33, by now.
-    expect(tiles.usualHint()).toEqual({
-      text: '$33.33 under a usual month by now',
-      tone: 'good',
-      up: false,
-    });
-  });
-
-  it('puts this month against no usual one while it is the only one of the year', async () => {
-    // The API averages the running month itself then: this month against itself.
-    const { tiles } = await load(currentMonth(300, 250), undefined, undefined, undefined, {
-      year: {
-        categories: categoryRefs('Dining'),
-        averageMonthlyTotal: 300,
-        monthlyData: [{ month: 'Sep 2026', total: 300, categoryValues: { Dining: 300 } }],
-      },
-    });
-
-    expect(tiles.usualHint()).toBeNull();
-  });
-
-  it('trusts the API on whether its average is of the running month', async () => {
-    const { tiles } = await load(currentMonth(300, 250), undefined, undefined, undefined, {
-      year: {
-        categories: categoryRefs('Dining'),
-        averageMonthlyTotal: 2000,
-        averageIncludesCurrentMonth: true,
-        monthlyData: [{ month: 'Aug 2026', total: 2000, categoryValues: { Dining: 2000 } }],
-      },
-    });
-
-    expect(tiles.usualHint()).toBeNull();
-  });
-
-  it('shows no comparison without last month’s figure', async () => {
-    expect((await load(currentMonth(300))).tiles.spentHint()).toBeNull();
-  });
 
   it('shows income, spending and what was left over per month with their averages', async () => {
     const { root } = await load(currentMonth(300), {
@@ -365,24 +259,13 @@ describe('DashboardComponent', () => {
     http.expectOne('/api/Budget/Filter').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/Transaction/Filter').flush(emptyPage);
     http.expectOne('/api/Reports/forecast').flush(null, { status: 500, statusText: 'Error' });
-    http.expectOne('/api/Reports/net-worth').flush(null, { status: 500, statusText: 'Error' });
-    // The GIC ladder fails too: its tile does not show, and says nothing.
-    http.expectOne('/api/Reports/gic-ladder').flush(null, { status: 500, statusText: 'Error' });
+    http.expectOne('/api/today').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/Accounts').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne('/api/alerts?order=module').flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
-    // innerText: the tile's label, value and hint are separate blocks.
-    const tiles = Array.from(root.querySelectorAll<HTMLElement>('app-stat-card')).map((tile) =>
-      tile.innerText.replace(/\s+/g, ' ').trim(),
-    );
-    expect(tiles).toEqual([
-      expect.stringContaining('Spent this month $300.00'),
-      expect.stringContaining('Left over this month — No income or spending yet'),
-      expect.stringContaining('Net worth — Could not load this'),
-      expect.stringContaining('Budgets — Could not load this'),
-    ]);
+    expect(root.textContent).toContain('Could not load the Money figures.');
     expect(root.textContent).toContain('Could not load monthly spending.');
     expect(root.textContent).toContain('Could not load budgets.');
     expect(root.textContent).toContain('Could not work out the forecast.');
@@ -410,74 +293,6 @@ describe('DashboardComponent', () => {
     expect(card).toContain('Day-to-day, 16 days at $10.00 a day: $160.00');
     expect(card).toContain('LANDLORD · Oct 20 $1,000.00');
     expect(card).toContain('Food $460.00 of $400.00 (115%)');
-  });
-
-  it('doesn’t warn about what is left over before any income this month', async () => {
-    const { root } = await load(currentMonth(300), {
-      ...emptyCashFlow,
-      months: [{ month: 'Sep 2026', income: 0, spending: 300, net: -300, savingsChange: 0 }],
-    });
-
-    const tile = root.querySelectorAll<HTMLElement>('app-stat-card')[1];
-    expect(tile.innerText.replace(/\s+/g, ' ').trim()).toBe(
-      'Left over this month -$300.00 No income yet this month',
-    );
-    expect(tile.querySelector('.text-danger')).toBeNull();
-  });
-
-  it('shows what was left over this month, and net worth with its change since last month', async () => {
-    const { root } = await load(
-      currentMonth(300),
-      {
-        ...emptyCashFlow,
-        months: [{ month: 'Sep 2026', income: 4000, spending: 2600, net: 1400, savingsChange: 0 }],
-      },
-      EMPTY_FORECAST,
-      NO_ALERTS,
-      { netWorth: TEST_NET_WORTH },
-    );
-
-    const tiles = Array.from(root.querySelectorAll<HTMLElement>('app-stat-card')).map((tile) =>
-      tile.innerText.replace(/\s+/g, ' ').trim(),
-    );
-    expect(tiles[1]).toBe('Left over this month $1,400.00 Income less spending so far');
-    expect(tiles[2]).toContain('Net worth $15,000.00 +$500.00 since last month');
-    expect(root.querySelector('a.stat-link')!.getAttribute('href')).toBe('/money/net-worth');
-  });
-
-  it('shows the GICs tile only when there is a GIC, with the next one that matures', async () => {
-    const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
-      gicLadder: {
-        count: 3,
-        // With the 4,000 of the one that is not bought yet: the tile leaves it out, as the net worth does.
-        totalValue: 19393.15,
-        nextMaturity: gic({ issuer: 'Short', status: GicStatus.Upcoming }),
-        rungs: [
-          gic({ id: 'g0', issuer: 'Short', value: 0, status: GicStatus.Upcoming }),
-          gic({ id: 'g1', issuer: 'EQ Bank', maturityDate: '2027-07-01', value: 10393.15 }),
-          gic({ id: 'g2', value: 5000 }),
-          gic({ id: 'g3', value: 4000, status: GicStatus.Upcoming }),
-        ],
-      },
-    });
-
-    const tiles = Array.from(root.querySelectorAll<HTMLElement>('app-stat-card')).map((tile) =>
-      tile.innerText.replace(/\s+/g, ' ').trim(),
-    );
-    expect(tiles).toHaveLength(5);
-    expect(tiles[4]).toBe('GICs $15,393.15 Next: EQ Bank on Jul 1, 2027');
-    const links = Array.from(root.querySelectorAll('a.stat-link')).map((a) =>
-      a.getAttribute('href'),
-    );
-    expect(links).toContain('/money/investments');
-  });
-
-  it('shows no GICs tile without a GIC that is held today', async () => {
-    const { root } = await load(currentMonth(300), emptyCashFlow, EMPTY_FORECAST, NO_ALERTS, {
-      gicLadder: { count: 1, rungs: [gic({ status: GicStatus.Upcoming })] },
-    });
-
-    expect(root.querySelectorAll('app-stat-card')).toHaveLength(4);
   });
 
   it('lists investments with their balance and this year’s room', async () => {
@@ -527,8 +342,6 @@ describe('DashboardComponent', () => {
       '/api/Budget/Filter': emptyPage,
       '/api/Transaction/Filter': emptyPage,
       '/api/Reports/forecast': EMPTY_FORECAST,
-      '/api/Reports/net-worth': EMPTY_NET_WORTH,
-      '/api/Reports/gic-ladder': EMPTY_LADDER,
       '/api/Accounts': [],
     };
     for (const [url, body] of Object.entries(empty)) http.expectOne(url).flush(body);
@@ -734,6 +547,8 @@ describe('DashboardComponent', () => {
     TestBed.inject(DataChangesService).changed();
     TestBed.tick();
     flushReportsAgain();
+    // The tiles ask for a new answer too, not the cached one.
+    http.expectOne('/api/today?refresh=true').flush(TODAY);
     http.expectOne('/api/alerts?refresh=true&order=module').flush(
       alerts([
         alert({
@@ -754,6 +569,7 @@ describe('DashboardComponent', () => {
     const fixture = TestBed.createComponent(DashboardComponent);
     TestBed.tick();
     flushReportsAgain();
+    http.expectOne('/api/today').flush(TODAY);
     http
       .expectOne('/api/alerts?order=module')
       .flush(null, { status: 404, statusText: 'Not Found' });

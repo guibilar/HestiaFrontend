@@ -177,30 +177,7 @@
           @for (section of sections(); track section.id) {
             @for (card of section.tiles; track card.id) {
               <div [attr.data-accent]="section.id" [attr.data-card]="card.id" class="glance-tile">
-                @let tile = linkOf(card);
-                @if (tile) {
-                  <a [routerLink]="tile" class="stat-link">
-                    <app-stat-card
-                      [label]="card.title"
-                      [icon]="tileIcon(card)"
-                      [value]="valueText(card)"
-                      [hint]="text(card) || null"
-                      [hintIcon]="trendIcon(card)"
-                      [tone]="tone(card)"
-                      compact
-                    />
-                  </a>
-                } @else {
-                  <app-stat-card
-                    [label]="card.title"
-                    [icon]="tileIcon(card)"
-                    [value]="valueText(card)"
-                    [hint]="text(card) || null"
-                    [hintIcon]="trendIcon(card)"
-                    [tone]="tone(card)"
-                    compact
-                  />
-                }
+                <app-today-tile [card]="card" compact />
               </div>
             }
           }
@@ -239,27 +216,6 @@
       <div class="card">
         <div class="card-body"><app-skeleton [lines]="4" /></div>
       </div>
-    </div>
-  </section>
-}
-
-@if (comingSoon().length > 0) {
-  <section aria-labelledby="today-more" class="mt-4">
-    <h2 id="today-more" class="h6 mb-2">From the other modules</h2>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
-      @for (module of comingSoon(); track module.id) {
-        <div class="col">
-          <div class="card h-100 placeholder-card" [attr.data-module]="module.id">
-            <div class="card-body d-flex gap-3 align-items-start">
-              <span class="module-icon"><app-icon [name]="module.icon" /></span>
-              <div class="min-w-0">
-                <p class="fw-semibold mb-1">{{ module.name }}</p>
-                <p class="small text-body-secondary mb-0">Coming soon. Its cards will show here.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
     </div>
   </section>
 }

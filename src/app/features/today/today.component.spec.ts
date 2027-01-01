@@ -132,11 +132,6 @@ describe('TodayComponent', () => {
     Array.from(root().querySelectorAll('app-stat-card')).map((card) =>
       card.querySelector('p')!.textContent!.trim(),
     );
-  const placeholders = () =>
-    Array.from(root().querySelectorAll('.placeholder-card')).map((card) =>
-      card.getAttribute('data-module'),
-    );
-
   async function answer(body: TodayDto, url = '/api/today'): Promise<void> {
     http.expectOne(url).flush(body);
     await fixture.whenStable();
@@ -151,7 +146,7 @@ describe('TodayComponent', () => {
     TestBed.tick();
   }
 
-  it('shows the Money tiles first, then the "Needs attention" list, then the modules to come', async () => {
+  it('shows the Money tiles first, then the "Needs attention" list', async () => {
     await answer(completeAnswer());
 
     expect(tileLabels()).toEqual([
@@ -190,8 +185,6 @@ describe('TodayComponent', () => {
     expect(items[0].querySelector('[data-severity="Bad"]')).not.toBeNull();
 
     expect(root().querySelector('[data-module-status]')).toBeNull();
-    // Every module is active (T21): no placeholder for a module to come.
-    expect(placeholders()).toEqual([]);
     expect(root().textContent).toContain('Tuesday, October 13');
   });
 
@@ -205,16 +198,6 @@ describe('TodayComponent', () => {
     heading.scrollIntoView = () => undefined;
     bell.click();
     expect(document.activeElement).toBe(heading);
-  });
-
-  it('keeps the fragment of a link, so a statement item opens the import', async () => {
-    await answer(completeAnswer());
-    const card = completeAnswer().cards.find((c) => c.kind === 'statements-behind')!;
-
-    const tree = fixture.componentInstance.linkOf(card)!;
-
-    expect(tree.fragment).toBe('import');
-    expect(tree.toString()).toBe('/money/transactions#import');
   });
 
   it('shows no "Needs attention" list when nothing needs a look', async () => {
@@ -270,8 +253,6 @@ describe('TodayComponent', () => {
 
     expect(root().textContent).toContain('Money could not load.');
     expect(tileLabels()).toEqual(['Expiring soon']);
-    // Every module is active (T21): no placeholder for a module to come.
-    expect(placeholders()).toEqual([]);
     expect(
       root().querySelector('[data-card="documents.expiring"]')!.getAttribute('data-accent'),
     ).toBe('documents');
@@ -286,7 +267,6 @@ describe('TodayComponent', () => {
     await fixture.whenStable();
 
     expect(root().textContent).toContain('Could not load Today.');
-    expect(placeholders().length).toBe(0);
 
     clickButton('Retry');
     await answer(completeAnswer(), '/api/today?refresh=true');
