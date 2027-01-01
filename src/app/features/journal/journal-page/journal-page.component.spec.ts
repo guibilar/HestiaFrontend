@@ -101,7 +101,7 @@ describe('JournalPageComponent', () => {
     button('save')!.click();
 
     const save = http.expectOne({ method: 'PUT', url: `/api/journal/entries/${JOURNAL_TODAY}` });
-    expect(save.request.body).toEqual({ text: 'Long walk by the river.' });
+    expect(save.request.body).toEqual({ text: 'Long walk by the river.', isNew: true });
     save.flush(testEntry({ text: 'Long walk by the river.' }));
     await settle();
     expect(changes.version()).toBe(before + 1);
@@ -126,6 +126,55 @@ describe('JournalPageComponent', () => {
 
     expect(textarea().value).toBe('Morning. Then a long walk');
     expect(button('save')!.disabled).toBe(false);
+  });
+
+  it('keeps the text when the entry was changed somewhere else, and shows the other version', async () => {
+    const old = testEntry({ text: 'Morning.', updatedAt: '2026-10-10T12:00:00Z' });
+    const other = testEntry({ text: 'From the phone.', updatedAt: '2026-10-10T13:00:00Z' });
+    await start();
+    await answer(testJournalSummary({ today: old }));
+    textarea().value = 'From the web.';
+    textarea().dispatchEvent(new Event('input'));
+    await settle();
+    // The page loads the other version in the background: the check still has the version that was edited.
+    TestBed.inject(DataChangesService).changed();
+    await answer(testJournalSummary({ today: other }));
+
+    const url = `/api/journal/entries/${JOURNAL_TODAY}`;
+    button('save')!.click();
+    const refused = http.expectOne({ method: 'PUT', url });
+    expect(refused.request.body).toEqual({ text: 'From the web.', basedOn: old.updatedAt });
+    refused.flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    await answer(testJournalSummary({ today: other }));
+    expect(textarea().value).toBe('From the web.');
+    expect(text(root().querySelector('[data-testid="other-version"]')!)).toBe('From the phone.');
+
+    button('keep-mine')!.click();
+    const forced = http.expectOne({ method: 'PUT', url });
+    expect(forced.request.body).toEqual({ text: 'From the web.' });
+    forced.flush(testEntry({ text: 'From the web.' }));
+    await answer(testJournalSummary({ today: testEntry({ text: 'From the web.' }) }));
+    expect(button('keep-mine')).toBeNull();
+    expect(textarea().value).toBe('From the web.');
+  });
+
+  it('discards the text for the version from somewhere else', async () => {
+    await start();
+    await answer();
+    textarea().value = 'From the web.';
+    textarea().dispatchEvent(new Event('input'));
+    await settle();
+    button('save')!.click();
+    http
+      .expectOne({ method: 'PUT', url: `/api/journal/entries/${JOURNAL_TODAY}` })
+      .flush(null, { status: 409, statusText: 'Conflict' });
+    const other = testJournalSummary({ today: testEntry({ text: 'From the phone.' }) });
+    await answer(other);
+
+    button('discard-mine')!.click();
+    await answer(other);
+    expect(textarea().value).toBe('From the phone.');
+    expect(button('discard-mine')).toBeNull();
   });
 
   it('opens an earlier day from the address, and deletes its entry after a confirmation', async () => {

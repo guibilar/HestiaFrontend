@@ -32,12 +32,14 @@ import { PEOPLE_PERSON_LINK } from '../../../core/models/outputs/people-output-d
 import { TransactionOutputDto } from '../../../core/models/outputs/transaction-output-dto';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
+import { EditConflictComponent } from '../../../shared/ui/edit-conflict/edit-conflict.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatDay } from '../../../shared/utils/format';
 import { formatRate, kindLabel } from '../../../shared/utils/gic-labels';
+import { isConflict } from '../../../shared/utils/problem-detail';
 import { keptValueOf } from '../../../shared/utils/resource-value';
 import { transactionLink } from '../../transactions/transaction-list/transaction-list-query';
 import {
@@ -85,6 +87,7 @@ export interface LinkView {
     RouterLink,
     MoneyPipe,
     ConfirmDialogComponent,
+    EditConflictComponent,
     DocumentDetailsFieldsComponent,
     DocumentTasksComponent,
     DocumentSuggestionsComponent,
@@ -237,23 +240,39 @@ export class DocumentDetailComponent {
     this.version.update((v) => v + 1);
   }
 
+  /** The last save was refused: the document was changed somewhere else. The form keeps what was typed. */
+  readonly conflict = signal(false);
+  /** The version that the form started from. */
+  private basedOn: string | null = null;
+
   startEdit(document: DocumentDto): void {
+    this.basedOn = document.updatedAt;
+    this.conflict.set(false);
     this.form.set(createDetailsForm(document));
     this.editing.set(true);
   }
 
   cancelEdit(): void {
     this.editing.set(false);
+    this.conflict.set(false);
     this.form.set(null);
   }
 
-  save(): void {
+  /** Drops what was typed, and shows the version of the server. */
+  discardMine(): void {
+    this.cancelEdit();
+    this.version.update((v) => v + 1);
+  }
+
+  /** Saves the details; with `replace`, also over a version that was changed somewhere else. */
+  save(replace = false): void {
     const form = this.form();
     if (!form || this.busy()) return;
     form.markAllAsTouched();
     if (form.invalid) return;
     this.busy.set(true);
-    this.repository.update(this.id(), detailsOf(form)).subscribe({
+    const details = { ...detailsOf(form), basedOn: replace ? null : this.basedOn };
+    this.repository.update(this.id(), details).subscribe({
       next: (document) => {
         this.busy.set(false);
         this.cancelEdit();
@@ -263,7 +282,8 @@ export class DocumentDetailComponent {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.toasts.error(changeError(error, 'Could not save the details.'));
+        if (isConflict(error)) this.conflict.set(true);
+        else this.toasts.error(changeError(error, 'Could not save the details.'));
       },
     });
   }

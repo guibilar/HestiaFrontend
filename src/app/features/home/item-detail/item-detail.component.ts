@@ -34,11 +34,13 @@ import {
 import { TransactionOutputDto } from '../../../core/models/outputs/transaction-output-dto';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
+import { EditConflictComponent } from '../../../shared/ui/edit-conflict/edit-conflict.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatDay } from '../../../shared/utils/format';
+import { isConflict } from '../../../shared/utils/problem-detail';
 import { keptValueOf, valueOf } from '../../../shared/utils/resource-value';
 import { DocumentPickerComponent } from '../../documents/document-picker/document-picker.component';
 import { previewKind } from '../../documents/documents';
@@ -85,6 +87,7 @@ export interface PurchaseView {
     RouterLink,
     MoneyPipe,
     ConfirmDialogComponent,
+    EditConflictComponent,
     DocumentPickerComponent,
     ErrorStateComponent,
     IconComponent,
@@ -228,23 +231,39 @@ export class ItemDetailComponent {
     return [item.brand, item.model].filter((part) => !!part).join(' · ');
   }
 
+  /** The last save was refused: the item was changed somewhere else. The form keeps what was typed. */
+  readonly conflict = signal(false);
+  /** The version that the form started from. */
+  private basedOn: string | null = null;
+
   startEdit(item: ItemDto): void {
+    this.basedOn = item.updatedAt;
+    this.conflict.set(false);
     this.form.set(createItemForm(item));
     this.editing.set(true);
   }
 
   cancelEdit(): void {
     this.editing.set(false);
+    this.conflict.set(false);
     this.form.set(null);
   }
 
-  save(item: ItemDto): void {
+  /** Drops what was typed, and shows the version of the server. */
+  discardMine(): void {
+    this.cancelEdit();
+    this.dataChanges.changed();
+  }
+
+  /** Saves the details; with `replace`, also over a version that was changed somewhere else. */
+  save(item: ItemDto, replace = false): void {
     const form = this.form();
     if (!form || this.busy()) return;
     form.markAllAsTouched();
     if (form.invalid) return;
     this.busy.set(true);
-    this.repository.update(item.id, itemDetailsOf(form)).subscribe({
+    const details = { ...itemDetailsOf(form), basedOn: replace ? null : this.basedOn };
+    this.repository.update(item.id, details).subscribe({
       next: (saved) => {
         this.busy.set(false);
         this.cancelEdit();
@@ -253,7 +272,8 @@ export class ItemDetailComponent {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.toasts.error(homeError(error, 'Could not save the item.'));
+        if (isConflict(error)) this.conflict.set(true);
+        else this.toasts.error(homeError(error, 'Could not save the item.'));
       },
     });
   }
@@ -306,6 +326,7 @@ export class ItemDetailComponent {
                 ...itemDetailsOf(createItemForm(item)),
                 purchasePrice: item.purchasePrice ?? Math.abs(transaction.amount),
                 purchasedOn: item.purchasedOn ?? transaction.date.slice(0, 10),
+                basedOn: item.updatedAt,
               })
             : of(null),
         ),

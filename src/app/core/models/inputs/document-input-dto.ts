@@ -13,6 +13,8 @@ export interface DocumentDetailsInputDto {
   /** A day, `yyyy-MM-dd`, or null. */
   expiresOn: string | null;
   notes: string | null;
+  /** The `updatedAt` of the version that was edited: 409 when it changed since then. Without it: no check. */
+  basedOn?: string | null;
 }
 
 /** The filters of the document list (`GET /api/documents`). Empty values are not sent. */

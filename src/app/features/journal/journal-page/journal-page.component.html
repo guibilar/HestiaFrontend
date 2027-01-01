@@ -71,6 +71,18 @@
               [placeholder]="canWrite() ? 'What happened today?' : ''"
               data-testid="entry-text"
             ></textarea>
+            @if (conflict()) {
+              <app-edit-conflict
+                what="entry"
+                [busy]="saving()"
+                (keepMine)="save(true)"
+                (discardMine)="discardMine()"
+              >
+                @if (entry(); as other) {
+                  <div class="other-version" data-testid="other-version">{{ other.text }}</div>
+                }
+              </app-edit-conflict>
+            }
             @if (!canWrite()) {
               <p class="small text-body-secondary mb-0" data-testid="read-only">
                 This account can only read the journal.

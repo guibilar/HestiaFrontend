@@ -227,6 +227,7 @@ describe('DocumentDetailComponent', () => {
       issuedOn: '2024-11-09',
       expiresOn: '2027-11-09',
       notes: null,
+      basedOn: testDocument().updatedAt,
     });
     put.flush(testDocument({ title: 'Dishwasher warranty (Bosch)' }));
     await answer(testDocument({ title: 'Dishwasher warranty (Bosch)' }));
@@ -234,6 +235,27 @@ describe('DocumentDetailComponent', () => {
     expect(page.editing()).toBe(false);
     expect(messages()).toEqual(['Saved “Dishwasher warranty (Bosch)”']);
     expect(changes.version()).toBe(before + 1);
+  });
+
+  it('keeps the form when the document was changed somewhere else', async () => {
+    await open();
+    button('Edit')!.click();
+    await render();
+    page.form()!.patchValue({ title: 'Mine' });
+    button('Save')!.click();
+    http
+      .expectOne({ method: 'PUT', url: docUrl })
+      .flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    await render();
+
+    expect(page.form()!.value.title).toBe('Mine');
+    expect(root().querySelector('app-edit-conflict')!.textContent).toContain('somewhere else');
+    button('Save mine anyway')!.click();
+    const put = http.expectOne({ method: 'PUT', url: docUrl });
+    expect(put.request.body.basedOn).toBeNull();
+    put.flush(testDocument({ title: 'Mine' }));
+    await answer(testDocument({ title: 'Mine' }));
+    expect(page.editing()).toBe(false);
   });
 
   it('does not save an expiry before the issue day', async () => {

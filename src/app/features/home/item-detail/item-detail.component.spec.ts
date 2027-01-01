@@ -351,12 +351,33 @@ describe('ItemDetailComponent', () => {
         warrantyUntil: '2027-11-09',
         notes: null,
         tags: [],
+        basedOn: testItem().updatedAt,
       });
       put.flush(testItem({ currentValue: 400, value: 400 }));
       await render();
       expect(messages()).toEqual(['Saved “Dishwasher”']);
       await answer(testItem({ currentValue: 400, value: 400 }));
       expect(text('[data-testid="item-value"]')).toBe('$400.00');
+    });
+
+    it('keeps the form when the item was changed somewhere else, or discards it', async () => {
+      await open();
+      button('Edit')!.click();
+      TestBed.tick();
+      http.expectOne('/api/home/rooms').flush([testRoom()]);
+      await render();
+      button('Save')!.click();
+      http
+        .expectOne({ method: 'PUT', url: itemUrl })
+        .flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+      await render();
+      expect(root().querySelector('app-edit-conflict')!.textContent).toContain('The item was');
+
+      button('Discard my changes')!.click();
+      await render();
+      await answer(testItem({ currentValue: 300, value: 300 }));
+      expect(root().querySelector('app-edit-conflict')).toBeNull();
+      expect(text('[data-testid="item-value"]')).toBe('$300.00');
     });
 
     it('deletes after a confirmation, then goes back to the room', async () => {

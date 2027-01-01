@@ -103,3 +103,10 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.other-version {
+  max-height: 12rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-family: Georgia, 'Times New Roman', serif;
+}

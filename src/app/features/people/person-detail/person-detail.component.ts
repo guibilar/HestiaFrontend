@@ -21,11 +21,13 @@ import {
 import { LoanInputDto } from '../../../core/models/inputs/people-input-dto';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
+import { EditConflictComponent } from '../../../shared/ui/edit-conflict/edit-conflict.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatDay } from '../../../shared/utils/format';
+import { isConflict } from '../../../shared/utils/problem-detail';
 import { keptValueOf } from '../../../shared/utils/resource-value';
 import { transactionLink } from '../../transactions/transaction-list/transaction-list-query';
 import { DocumentPickerComponent } from '../../documents/document-picker/document-picker.component';
@@ -81,6 +83,7 @@ export interface LinkView {
     RouterLink,
     MoneyPipe,
     ConfirmDialogComponent,
+    EditConflictComponent,
     ErrorStateComponent,
     IconComponent,
     PersonAvatarComponent,
@@ -274,20 +277,38 @@ export class PersonDetailComponent {
     this.loanForm.reset({ itemName: '', direction: 'Lent', dueOn: '' });
   }
 
+  /** The last save was refused: the person was changed somewhere else. The form keeps what was typed. */
+  readonly conflict = signal(false);
+  /** The version that the form started from. */
+  private basedOn: string | null = null;
+
   startEdit(person: PersonDto): void {
+    this.basedOn = person.person.updatedAt;
+    this.conflict.set(false);
     this.editForm = createPersonForm(person);
     this.editing.set(true);
   }
 
-  saveEdit(person: PersonDto): void {
+  /** Drops what was typed, and shows the version of the server. */
+  discardMine(): void {
+    this.editing.set(false);
+    this.dataChanges.changed();
+  }
+
+  /** Saves the details; with `replace`, also over a version that was changed somewhere else. */
+  saveEdit(person: PersonDto, replace = false): void {
     if (this.busy()) return;
     this.editForm.markAllAsTouched();
     if (this.editForm.invalid) return;
     this.run(
-      this.repository.update(person.person.id, personDetailsOf(this.editForm)),
+      this.repository.update(person.person.id, {
+        ...personDetailsOf(this.editForm),
+        basedOn: replace ? null : this.basedOn,
+      }),
       'Saved',
       'Could not save the person.',
       () => this.editing.set(false),
+      () => this.conflict.set(true),
     );
   }
 
@@ -459,7 +480,14 @@ export class PersonDetailComponent {
   }
 
   /** Runs one change: busy while it runs, then a new load of every page (data changes), and a toast. */
-  private run<T>(call: Observable<T>, success: string, failure: string, after?: () => void): void {
+  /** One write, then everything again. `onConflict`: what to do in place of the message when the answer is 409. */
+  private run<T>(
+    call: Observable<T>,
+    success: string,
+    failure: string,
+    after?: () => void,
+    onConflict?: () => void,
+  ): void {
     this.busy.set(true);
     call.subscribe({
       next: () => {
@@ -470,7 +498,8 @@ export class PersonDetailComponent {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.toasts.error(peopleError(error, failure));
+        if (onConflict && isConflict(error)) onConflict();
+        else this.toasts.error(peopleError(error, failure));
       },
     });
   }

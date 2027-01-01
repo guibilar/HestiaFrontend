@@ -18,10 +18,12 @@ import { JournalRepository } from '../../../core/api/journal-repository';
 import { DataChangesService } from '../../../core/data/data-changes.service';
 import { JournalEntryDto } from '../../../core/models/outputs/journal-output-dto';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog.component';
+import { EditConflictComponent } from '../../../shared/ui/edit-conflict/edit-conflict.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { formatDay } from '../../../shared/utils/format';
+import { isConflict } from '../../../shared/utils/problem-detail';
 import { keptValueOf } from '../../../shared/utils/resource-value';
 import {
   JOURNAL_LIMITS,
@@ -48,6 +50,7 @@ export const JOURNAL_LIST_SIZE = 50;
     ReactiveFormsModule,
     RouterLink,
     ConfirmDialogComponent,
+    EditConflictComponent,
     ErrorStateComponent,
     SkeletonComponent,
   ],
@@ -132,6 +135,12 @@ export class JournalPageComponent {
   /** The day and the text that the editor last showed, to tell unsaved changes from a reload. */
   private shown: { day: string | null; text: string } = { day: null, text: '' };
 
+  /** The entry that the text in the editor started from: older than `entry` when another device wrote since then. */
+  private startedFrom: JournalEntryDto | null = null;
+
+  /** The last save was refused: the entry was changed somewhere else. The editor keeps what was typed. */
+  readonly conflict = signal(false);
+
   constructor() {
     // A new day (or its entry loaded): the editor shows its text. The same day loaded again (after a change anywhere)
     // keeps what is being written, unless it is what is now saved.
@@ -144,7 +153,10 @@ export class JournalPageComponent {
         const typed = this.text.value.trim();
         const writing = day === this.shown.day && typed !== this.shown.text && typed !== text;
         this.shown = { day, text };
-        if (!writing) this.text.setValue(text);
+        if (writing) return;
+        this.startedFrom = entry;
+        this.conflict.set(false);
+        this.text.setValue(text);
       });
     });
     effect(() => (this.canWrite() ? this.text.enable() : this.text.disable()));
@@ -205,20 +217,40 @@ export class JournalPageComponent {
     return { day: day === this.summary()?.date ? null : day };
   }
 
-  save(): void {
+  /** Drops what was typed, and shows the entry of the server. */
+  discardMine(): void {
+    this.conflict.set(false);
+    this.startedFrom = this.entry() ?? null;
+    this.text.setValue(this.startedFrom?.text ?? '');
+    this.dataChanges.changed();
+  }
+
+  /** Saves the text; with `replace`, also over an entry that was changed somewhere else. */
+  save(replace = false): void {
     const day = this.day();
     const text = this.text.value.trim();
     if (!day || !text || this.saving()) return;
     this.saving.set(true);
-    this.repository.save(day, text).subscribe({
-      next: () => {
+    this.repository.save(day, text, replace ? undefined : this.startedFrom).subscribe({
+      next: (saved) => {
         this.saving.set(false);
+        // The person can have opened another day, or typed on, while it ran.
+        if (this.day() === day) {
+          this.startedFrom = saved;
+          this.conflict.set(false);
+        }
         this.dataChanges.changed();
         this.toasts.success('Saved');
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.toasts.error(journalError(error, 'Could not save the entry.'));
+        if (isConflict(error) && this.day() === day) {
+          this.conflict.set(true);
+          // Loads the other version; the editor keeps what was typed.
+          this.dataChanges.changed();
+        } else {
+          this.toasts.error(journalError(error, 'Could not save the entry.'));
+        }
       },
     });
   }
