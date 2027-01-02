@@ -171,6 +171,12 @@ GICs are not in Net worth yet. The reports (what comes
 back each year, the coming payments, the interest for the tax return, the return after inflation) stay closed until you
 open one.
 
+**Goals.** An amount to have on a date, with one deposit a month. The page shows the GIC to buy next (the account, the
+term, the amount), the totals before and after tax, the gap and two ways to close it, and each GIC by year. "I bought it"
+records the real GIC, and the plan uses it. "Rates" has the rates of the banks that you enter; "Tax and limits" has the
+tax rate, the FHSA deposits, and the limits by year; "Versions" compares the kept plans. A value that is missing is asked
+for, never guessed. The server calculates the plan (see "Savings goals" in the backend's `docs/finance.md`).
+
 **Review.** A month or a year against the one before:
 
 - spending and income;

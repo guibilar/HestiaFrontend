@@ -12,4 +12,6 @@ export const TEXT_LIMITS = {
   tagName: 40,
   gicIssuer: 100,
   gicNote: 500,
+  goalName: 100,
+  rateSource: 200,
 } as const;

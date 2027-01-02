@@ -43,6 +43,8 @@ export interface GicOutputDto {
   /** The chequing or savings account that the money comes from and goes back to: Money adds the payments there. */
   cashAccountId?: string | null;
   cashAccountName?: string | null;
+  /** The savings goal that it counts for, or null. */
+  goalId?: string | null;
 }
 
 /** What matures in one calendar year. */
@@ -143,6 +145,8 @@ export interface GicInsuranceGroup {
   maturityValue: number;
   /** 0 within the limit. */
   overLimit: number;
+  /** From 95% of the limit. */
+  nearLimit?: boolean;
   gicIds: string[];
 }
 
