@@ -47,6 +47,12 @@ export const MONEY_ROUTES: Routes = [
           import('../investments/investments.component').then((m) => m.InvestmentsComponent),
       },
       {
+        // Savings goals (Finance module): the GIC plan to have an amount on a date.
+        path: 'goals',
+        title: 'Goals · Hestia',
+        loadComponent: () => import('../goals/goals.component').then((m) => m.GoalsComponent),
+      },
+      {
         path: 'review',
         title: 'Review · Hestia',
         loadComponent: () => import('../review/review.component').then((m) => m.ReviewComponent),

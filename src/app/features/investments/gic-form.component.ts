@@ -87,6 +87,12 @@ export function wholeYears(start: string, maturity: string): number | null {
   return null;
 }
 
+/** The terms that a new GIC starts with, for example from the plan of a goal. */
+export type GicPrefill = Pick<
+  GicInputDto,
+  'accountId' | 'issuer' | 'principal' | 'rate' | 'startDate' | 'maturityDate'
+>;
+
 /**
  * Adds a GIC, edits one, or renews one: the form of a new GIC that starts with the money and the terms of the GIC
  * that matures, without its rate. The account is a savings or investment account: its plan is the plan of the GIC.
@@ -346,6 +352,8 @@ export class GicFormComponent implements OnInit {
   readonly gic = input<GicOutputDto | null>(null);
   /** The GIC that the new one renews. Not with [gic]. */
   readonly renews = input<GicOutputDto | null>(null);
+  /** The first values of a new GIC. Not with [gic] or [renews]. */
+  readonly prefill = input<GicPrefill | null>(null);
   /** The savings and investment accounts. */
   readonly accounts = input.required<AccountOutputDto[]>();
   /** The chequing and savings accounts: where the money can come from and go back to. */
@@ -443,6 +451,9 @@ export class GicFormComponent implements OnInit {
       });
       const years = wholeYears(old.startDate, old.maturityDate);
       if (years !== null) this.setTerm(years);
+    } else if (this.prefill()) {
+      // An account that is missing stays empty: the plan says which kind of account it must be.
+      this.form.patchValue(this.prefill()!);
     } else if (this.accounts().length === 1) {
       this.form.controls.accountId.setValue(this.accounts()[0].id);
     }

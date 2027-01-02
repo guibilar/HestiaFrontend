@@ -754,6 +754,219 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/Goals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All savings goals by purchase date, archived ones included, with the totals of their plans and the values that are missing. */
+    get: operations['ListGoals'];
+    put?: never;
+    /** Adds a savings goal. */
+    post: operations['AddGoal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Goals/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes a savings goal, or archives it (`archived`). */
+    put: operations['UpdateGoal'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Goals/{id}/plan': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The GIC plan of the goal today: the next purchase, each GIC, the totals, and the gap.
+     * @description Nothing is stored. A value that is missing is in `goal.missing`; with `stopsThePlan`, there are no totals.
+     */
+    get: operations['GetGoalPlan'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Goals/{id}/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The kept versions of the plan, newest first: one for each change that gave another plan. */
+    get: operations['ListGoalPlanVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Goals/{id}/versions/{versionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One kept version, with its inputs, rates and steps. */
+    get: operations['GetGoalPlanVersion'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Goals/{id}/gics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Records a GIC that was bought for the goal. The plan then uses it in place of the deposit.
+     * @description 400 on `maturityDate` when the GIC matures after the purchase date.
+     */
+    post: operations['AddGoalGic'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/Gics/{id}/goal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Counts a GIC for a savings goal, or takes it off (null). */
+    put: operations['SetGicGoal'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/SavingsProfile': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The marginal tax rate and the earlier FHSA deposits. */
+    get: operations['GetSavingsProfile'];
+    /** Replaces the marginal tax rate and the earlier FHSA deposits. */
+    put: operations['SaveSavingsProfile'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/SavingsLimits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The FHSA, TFSA and deposit insurance limits by year. `assumed`: not entered, so the ones of the last known year. */
+    get: operations['ListSavingsLimits'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/SavingsLimits/{year}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Enters the limits of a year. */
+    put: operations['SaveSavingsLimits'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/SavingsRates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The newest GIC and notice account rates of each bank. `stale`: more than 7 days old. */
+    get: operations['ListSavingsRates'];
+    /** Enters the rates of a bank on a day. */
+    put: operations['SaveSavingsRates'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/SavingsRates/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Deletes a rate. The rate that the bank had before counts again. */
+    delete: operations['DeleteSavingsRate'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/Inflation': {
     parameters: {
       query?: never;
@@ -2975,6 +3188,10 @@ export interface components {
     };
     /** @enum {unknown} */
     GicEventKind: 'InterestPayment' | 'Maturity';
+    GicGoalInputDto: {
+      /** Format: uuid */
+      goalId?: null | string;
+    };
     GicInputDto: {
       /** Format: uuid */
       accountId: null | string;
@@ -3005,6 +3222,7 @@ export interface components {
       maturityValue?: number | string;
       /** Format: double */
       overLimit?: number | string;
+      nearLimit?: boolean;
       gicIds?: string[];
     };
     GicInsuranceReport: {
@@ -3144,6 +3362,8 @@ export interface components {
       totalInterest?: number | string;
       /** Format: double */
       annualYield?: number | string;
+      /** Format: uuid */
+      goalId?: null | string;
     };
     GicReturn: {
       /** Format: date */
@@ -3231,6 +3451,144 @@ export interface components {
       occasion?: null | string;
       /** Format: date */
       givenOn?: null | string;
+    };
+    GoalInputDto: {
+      name: string;
+      /** Format: double */
+      targetAmount: null | number | string;
+      /** Format: date */
+      purchaseDate: null | string;
+      /** Format: double */
+      monthlyDeposit: null | number | string;
+      /** Format: date */
+      firstDepositDate: null | string;
+      /** Format: double */
+      startAmount?: null | number | string;
+      issuer: string;
+      /** Format: int32 */
+      bufferDays?: null | number | string;
+      firstHome?: boolean;
+      archived?: boolean;
+    };
+    GoalInsuranceGroup: {
+      issuer: string;
+      plan?: components['schemas']['RegisteredPlan'];
+      /** Format: double */
+      amount?: number | string;
+      /** Format: double */
+      limit?: number | string;
+      /** Format: double */
+      overLimit?: number | string;
+      /** Format: date */
+      nearLimitOn?: null | string;
+    };
+    GoalMissingValue: {
+      field: string;
+      message: string;
+      stopsThePlan?: boolean;
+    };
+    GoalOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      name: string;
+      /** Format: double */
+      targetAmount?: number | string;
+      /** Format: date */
+      purchaseDate?: string;
+      /** Format: double */
+      monthlyDeposit?: number | string;
+      /** Format: date */
+      firstDepositDate?: string;
+      /** Format: double */
+      startAmount?: number | string;
+      issuer: string;
+      /** Format: int32 */
+      bufferDays?: number | string;
+      firstHome?: boolean;
+      archived?: boolean;
+      missing?: components['schemas']['GoalMissingValue'][];
+      /** Format: double */
+      totalBeforeTax?: null | number | string;
+      /** Format: double */
+      totalAfterTax?: null | number | string;
+      /** Format: double */
+      gap?: null | number | string;
+    };
+    GoalPlan: {
+      goal: components['schemas']['GoalOutputDto'];
+      calculationId?: null | string;
+      /** Format: date */
+      asOf?: string;
+      /** Format: int32 */
+      deposits?: number | string;
+      /** Format: double */
+      totalDeposited?: number | string;
+      /** Format: double */
+      totalInterest?: null | number | string;
+      /** Format: double */
+      taxableInterest?: null | number | string;
+      /** Format: double */
+      tax?: null | number | string;
+      /** Format: double */
+      extraMonthlyDeposit?: null | number | string;
+      /** Format: date */
+      laterPurchaseDate?: null | string;
+      nextSteps?: components['schemas']['GoalPlanStep'][];
+      steps?: components['schemas']['GoalPlanStep'][];
+      insurance?: components['schemas']['GoalInsuranceGroup'][];
+      rates?: components['schemas']['SavingsRateOutputDto'][];
+      warnings?: components['schemas']['GoalWarning'][];
+      assumptions?: string[];
+    };
+    GoalPlanStep: {
+      /** Format: uuid */
+      gicId?: null | string;
+      /** Format: date */
+      date?: string;
+      plan?: components['schemas']['RegisteredPlan'];
+      /** Format: uuid */
+      accountId?: null | string;
+      accountName?: null | string;
+      issuer: string;
+      /** Format: double */
+      amount?: number | string;
+      /** Format: int32 */
+      termMonths?: null | number | string;
+      /** Format: double */
+      rate?: number | string;
+      /** Format: date */
+      maturityDate?: null | string;
+      /** Format: double */
+      maturityValue?: number | string;
+      /** Format: double */
+      valueAtPurchase?: number | string;
+      /** Format: double */
+      interest?: number | string;
+    };
+    GoalPlanVersionDto: {
+      /** Format: uuid */
+      id?: string;
+      /** Format: date-time */
+      createdAt?: string;
+      calculationId: string;
+      /** Format: double */
+      targetAmount?: number | string;
+      /** Format: date */
+      purchaseDate?: string;
+      /** Format: double */
+      monthlyDeposit?: number | string;
+      /** Format: double */
+      totalDeposited?: number | string;
+      /** Format: double */
+      totalBeforeTax?: null | number | string;
+      /** Format: double */
+      totalAfterTax?: null | number | string;
+      /** Format: double */
+      gap?: null | number | string;
+    };
+    GoalWarning: {
+      code: string;
+      message: string;
     };
     GroupCountDto: {
       name: string;
@@ -3946,6 +4304,59 @@ export interface components {
       /** @default false */
       isNew: boolean;
     };
+    SavingsLimitsDto: {
+      /** Format: int32 */
+      year?: number | string;
+      /** Format: double */
+      fhsa?: number | string;
+      /** Format: double */
+      tfsa?: number | string;
+      /** Format: double */
+      depositInsurance?: number | string;
+      assumed?: boolean;
+    };
+    SavingsLimitsInputDto: {
+      /** Format: double */
+      fhsa: null | number | string;
+      /** Format: double */
+      tfsa: null | number | string;
+      /** Format: double */
+      depositInsurance: null | number | string;
+    };
+    SavingsProfileDto: {
+      /** Format: double */
+      marginalTaxRate?: null | number | string;
+      /** Format: double */
+      fhsaDeposits?: null | number | string;
+      /** Format: int32 */
+      year?: number | string;
+    };
+    SavingsProfileInputDto: {
+      /** Format: double */
+      marginalTaxRate?: null | number | string;
+      /** Format: double */
+      fhsaDeposits?: null | number | string;
+    };
+    SavingsRateOutputDto: {
+      /** Format: uuid */
+      id?: string;
+      issuer: string;
+      /** Format: int32 */
+      termMonths?: number | string;
+      /** Format: double */
+      rate?: number | string;
+      /** Format: date */
+      effectiveDate?: string;
+      source?: null | string;
+      stale?: boolean;
+    };
+    SavingsRatesInputDto: {
+      issuer: string;
+      /** Format: date */
+      effectiveDate?: null | string;
+      source?: null | string;
+      rates: components['schemas']['TermRateInputDto'][];
+    };
     SearchDto: {
       query: string;
       /** Format: int32 */
@@ -4157,6 +4568,12 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
       links: components['schemas']['TaskLinkDto'][];
+    };
+    TermRateInputDto: {
+      /** Format: int32 */
+      termMonths: null | number | string;
+      /** Format: double */
+      rate: null | number | string;
     };
     TimelineDayDto: {
       /** Format: date */
@@ -5924,6 +6341,349 @@ export interface operations {
         content: {
           'application/json': components['schemas']['GicLadderPreview'];
         };
+      };
+    };
+  };
+  ListGoals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoalOutputDto'][];
+        };
+      };
+    };
+  };
+  AddGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GoalInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoalOutputDto'];
+        };
+      };
+    };
+  };
+  UpdateGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GoalInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoalOutputDto'];
+        };
+      };
+    };
+  };
+  GetGoalPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoalPlan'];
+        };
+      };
+    };
+  };
+  ListGoalPlanVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoalPlanVersionDto'][];
+        };
+      };
+    };
+  };
+  GetGoalPlanVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        versionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoalPlan'];
+        };
+      };
+    };
+  };
+  AddGoalGic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GicInputDto'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
+  SetGicGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GicGoalInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GicOutputDto'];
+        };
+      };
+    };
+  };
+  GetSavingsProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavingsProfileDto'];
+        };
+      };
+    };
+  };
+  SaveSavingsProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavingsProfileInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavingsProfileDto'];
+        };
+      };
+    };
+  };
+  ListSavingsLimits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavingsLimitsDto'][];
+        };
+      };
+    };
+  };
+  SaveSavingsLimits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        year: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavingsLimitsInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavingsLimitsDto'];
+        };
+      };
+    };
+  };
+  ListSavingsRates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavingsRateOutputDto'][];
+        };
+      };
+    };
+  };
+  SaveSavingsRates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavingsRatesInputDto'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavingsRateOutputDto'][];
+        };
+      };
+    };
+  };
+  DeleteSavingsRate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

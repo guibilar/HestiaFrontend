@@ -36,6 +36,7 @@ export const MONEY_NAV: readonly MoneyNavGroup[] = [
       { path: moneyPath(), label: 'Dashboard', icon: 'dashboard', exact: true },
       { path: moneyPath('net-worth'), label: 'Net worth', icon: 'trending-up', exact: false },
       { path: moneyPath('investments'), label: 'Investments', icon: 'banknote', exact: false },
+      { path: moneyPath('goals'), label: 'Goals', icon: 'check-circle', exact: false },
       { path: moneyPath('review'), label: 'Review', icon: 'calendar', exact: false },
     ],
   },
